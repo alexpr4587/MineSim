@@ -283,6 +283,10 @@ class MainWindow(QMainWindow):
         )
         self.hud.set_game_loop(self.game_loop)
         self.hud.set_audio(audio, self.show_options)
+        self.world_view.effects.attach_hud(self.hud)
+        self.hud.set_effects(self.world_view.effects)
+        self.options_panel.set_effects(self.world_view.effects)
+        self.world_view.effects.set_speed_provider(lambda: self.game_loop.speed)
         self.loop = self.game_loop
         self.game_loop.start()
         if audio is not None:
@@ -956,6 +960,10 @@ class MainWindow(QMainWindow):
                 bridge.close()
             except Exception:
                 pass
+        try:
+            self.world_view.effects.close()
+        except Exception:
+            pass
         self.game_loop.stop()
         super().closeEvent(event)
 

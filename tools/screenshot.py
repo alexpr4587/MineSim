@@ -44,6 +44,14 @@ from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from minesim.core.commands import Mine, Move, Sell, Unload  # noqa: E402
 from minesim.core.direction import Direction  # noqa: E402
+from minesim.core.events import (  # noqa: E402
+    AchievementUnlocked,
+    MineAttempted,
+    OreMined,
+    Sold,
+    Unloaded,
+    UpgradeBought,
+)
 from minesim.core.game import Game  # noqa: E402
 from minesim.ui.main_window import MainWindow  # noqa: E402
 from minesim.ui.theme import apply_theme  # noqa: E402
@@ -59,6 +67,7 @@ __all__ = [
     "parse_size",
     "prepare_climate",
     "prepare_economy",
+    "prepare_fx",
     "render_preset",
     "unlock_everything",
 ]
@@ -297,6 +306,47 @@ def prepare_climate(game: Game, count: int = 4) -> Game:
             miner.layer = 0
             miner.x, miner.y = dx, dy
     return game
+
+
+def prepare_fx(window: MainWindow, game: Game, app: QApplication) -> MainWindow:
+    """Show particles, floating text, HUD pulses and a money roll."""
+    view = window.world_view
+    game.miner.layer = 0
+    game.miner.x, game.miner.y = 3, 3
+    view.set_tile_px(36)
+    view.set_viewed_layer(0)
+    view.snap_visual_to_miner()
+    view.center_on_miner()
+    view.finish_layer_transition()
+    game.miner.money = 1250
+    window.hud.refresh()
+    bus = game.events
+    bus.publish(OreMined(miner_id=0, ore_id="coal", amount=2, layer=0))
+    bus.publish(OreMined(miner_id=0, ore_id="copper", amount=1, layer=0))
+    bus.publish(OreMined(miner_id=0, ore_id="gold", amount=1, layer=0))
+    bus.publish(MineAttempted(miner_id=0, ore_id="stone", layer=0, success=False, reason="miss"))
+    bus.publish(UpgradeBought(miner_id=0, id="cargo", level=2))
+    bus.publish(AchievementUnlocked(id="first_dig"))
+    bus.publish(Unloaded(items={"copper": 1}))
+    for _ in range(6):
+        view.effects.advance(1.0 / 60.0)
+        app.processEvents()
+    game.miner.money = 1580
+    bus.publish(
+        Sold(
+            miner_id=0,
+            money=330,
+            items={"coal": 2, "copper": 1, "gold": 1},
+            avg_index=1.1,
+        )
+    )
+    for _ in range(10):
+        view.effects.advance(1.0 / 60.0)
+        app.processEvents()
+    window.hud.refresh()
+    view.update()
+    app.processEvents()
+    return window
 
 
 def _find_rich_vein(game: Game) -> object | None:
@@ -836,6 +886,7 @@ def build_window(
     api: bool = False,
     climate: bool = False,
     options: bool = False,
+    fx: bool = False,
 ) -> MainWindow:
     """Build the real main window and run ``ticks`` engine ticks."""
     app = QApplication.instance() or QApplication([])
@@ -895,7 +946,7 @@ def build_window(
             try:
                 panel.show_panel()
                 panel.move(292, 110)
-                panel.resize(440, 520)
+                panel.resize(460, 660)
             except Exception:
                 pass
     if editor_tabs and scripts_dir is not None:
@@ -910,6 +961,7 @@ def build_window(
         and layer is None
         and not dock
         and not climate
+        and not fx
     ):
         for command in COMMAND_SEQUENCE:
             game.submit(command)
@@ -934,6 +986,9 @@ def build_window(
         window.game_loop.stop()
         window.world_view.snap_visual_to_miner()
         window.world_view.center_on_miner()
+    if fx:
+        window.game_loop.stop()
+        prepare_fx(window, game, app)
     window.hud.refresh()
     editor_panel = getattr(window, "editor_panel", None)
     if (
@@ -943,6 +998,7 @@ def build_window(
         and layer is None
         and not dock
         and not climate
+        and not fx
     ):
         from minesim.ui.editor_panel import STARTER_SCRIPT
 
@@ -1070,6 +1126,11 @@ def main() -> int:
         help="show the audio options panel and save artifacts/ui_options.png",
     )
     parser.add_argument(
+        "--fx",
+        action="store_true",
+        help="show particles, floating text, HUD pulses and save artifacts/ui_fx.png",
+    )
+    parser.add_argument(
         "--preset",
         choices=PRESS_PRESETS,
         default=None,
@@ -1100,6 +1161,7 @@ def main() -> int:
         api=args.api,
         climate=args.climate,
         options=args.options,
+        fx=args.fx,
     )
     for panel_name in (
         "achievements_panel",
@@ -1150,7 +1212,7 @@ def main() -> int:
         except Exception:
             window.options_panel.show_panel()
         window.options_panel.move(292, 110)
-        window.options_panel.resize(440, 520)
+        window.options_panel.resize(460, 660)
     elif args.climate:
         try:
             window.show_miners()
@@ -1211,6 +1273,8 @@ def main() -> int:
         default_name = "ui_climate.png"
     if args.options:
         default_name = "ui_options.png"
+    if args.fx:
+        default_name = "ui_fx.png"
     out = args.output or (Path(__file__).resolve().parents[1] / "artifacts" / default_name)
     out.parent.mkdir(parents=True, exist_ok=True)
     window.grab().save(str(out))

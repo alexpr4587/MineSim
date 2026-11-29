@@ -31,6 +31,7 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QPushButton, QWidget
 
 from minesim.core.save import DEFAULT_SKIN
+from minesim.ui.fx.system import EffectSystem
 from minesim.ui.sprites import SpriteBook
 from minesim.ui.terrain_shader import render_chunk
 from minesim.ui.theme import (
@@ -187,6 +188,7 @@ class WorldView(QWidget):
         self.camera_y: float = miner_pos[1]
         self._visual_x: float = miner_pos[0]
         self._visual_y: float = miner_pos[1]
+        self.effects = EffectSystem(self.game, world_view=self)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.recenter_button = QPushButton("Recenter (C)", self)
         self.recenter_button.setVisible(False)
@@ -450,6 +452,7 @@ class WorldView(QWidget):
         if self._miner_by_id(self.selected_miner_id) is None:
             self.selected_miner_id = 0
         self.viewed_layer = self._clamp_layer(self._miner_layer(self.miner))
+        self.effects.set_game(game)
         self.update()
 
     def _selected_skin(self) -> str:
@@ -894,6 +897,7 @@ class WorldView(QWidget):
                 target_x, target_y = self._visual_x, self._visual_y
             self.camera_x = target_x
             self.camera_y = target_y
+        self.effects.advance(1.0 / 60.0)
         self.update()
 
     def _update_recenter_visibility(self) -> None:
@@ -1266,34 +1270,47 @@ class WorldView(QWidget):
                 self._draw_selection_ring(painter, sx, sy, miner_id)
 
     def paintEvent(self, event: Any) -> None:  # noqa: N802 - Qt override name
-        """Draw visible chunk pixmaps, grid, base and the miner."""
+        """Draw visible chunk pixmaps, grid, base, miner and effects."""
         painter = QPainter(self)
         try:
             painter.fillRect(self.rect(), QColor(BACKGROUND))
-            if self.world is not None:
-                size = self._chunk_size()
-                cx0, cy0, cx1, cy1 = self.visible_chunk_range()
-                for cy in range(cy0, cy1):
-                    for cx in range(cx0, cx1):
-                        pixmap = self.get_chunk_pixmap(cx, cy)
-                        sx, sy = self.world_to_screen(cx * size, cy * size)
-                        painter.drawPixmap(int(sx), int(sy), pixmap)
-                self._draw_world_events(painter)
-                if self.show_grid:
-                    x0, y0, x1, y1 = self.visible_tiles()
-                    painter.setPen(QPen(QColor(GRID), 1))
-                    for tx in range(x0, x1 + 1):
-                        sx, _ = self.world_to_screen(tx, y0)
-                        _, top = self.world_to_screen(tx, y0)
-                        _, bottom = self.world_to_screen(tx, y1)
-                        painter.drawLine(int(sx), int(top), int(sx), int(bottom))
-                    for ty in range(y0, y1 + 1):
-                        _, sy = self.world_to_screen(x0, ty)
-                        left, _ = self.world_to_screen(x0, ty)
-                        right, _ = self.world_to_screen(x1, ty)
-                        painter.drawLine(int(left), int(sy), int(right), int(sy))
-                self._draw_base(painter)
-            self._draw_miner(painter)
+            shake_x, shake_y = self.effects.shake_offset()
+            zoom = self.effects.zoom_factor()
+            painter.save()
+            try:
+                if zoom != 1.0:
+                    painter.translate(self.width() / 2.0, self.height() / 2.0)
+                    painter.scale(zoom, zoom)
+                    painter.translate(-self.width() / 2.0, -self.height() / 2.0)
+                if shake_x or shake_y:
+                    painter.translate(shake_x, shake_y)
+                if self.world is not None:
+                    size = self._chunk_size()
+                    cx0, cy0, cx1, cy1 = self.visible_chunk_range()
+                    for cy in range(cy0, cy1):
+                        for cx in range(cx0, cx1):
+                            pixmap = self.get_chunk_pixmap(cx, cy)
+                            sx, sy = self.world_to_screen(cx * size, cy * size)
+                            painter.drawPixmap(int(sx), int(sy), pixmap)
+                    self._draw_world_events(painter)
+                    if self.show_grid:
+                        x0, y0, x1, y1 = self.visible_tiles()
+                        painter.setPen(QPen(QColor(GRID), 1))
+                        for tx in range(x0, x1 + 1):
+                            sx, _ = self.world_to_screen(tx, y0)
+                            _, top = self.world_to_screen(tx, y0)
+                            _, bottom = self.world_to_screen(tx, y1)
+                            painter.drawLine(int(sx), int(top), int(sx), int(bottom))
+                        for ty in range(y0, y1 + 1):
+                            _, sy = self.world_to_screen(x0, ty)
+                            left, _ = self.world_to_screen(x0, ty)
+                            right, _ = self.world_to_screen(x1, ty)
+                            painter.drawLine(int(left), int(sy), int(right), int(sy))
+                    self._draw_base(painter)
+                self._draw_miner(painter)
+                self.effects.paint(painter)
+            finally:
+                painter.restore()
             if self._fade_alpha > 0.0:
                 overlay = QColor(BACKGROUND)
                 overlay.setAlpha(int(round(255 * min(1.0, self._fade_alpha))))

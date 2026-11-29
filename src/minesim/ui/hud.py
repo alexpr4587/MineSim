@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from PySide6.QtCore import QEvent, Qt
+from PySide6.QtCore import QEvent, Qt, QTimer
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QProgressBar, QPushButton, QWidget
 
+from minesim.ui.fx.pulses import HudPulse
 from minesim.ui.theme import (
     ACCENT,
     ERROR,
@@ -65,6 +66,17 @@ class HUD(QWidget):
         self.audio: Any = None
         self.audio_bridge: Any = None
         self.options_callback: Any = None
+        self.effects: Any = None
+        self.money_pulse = HudPulse()
+        self.inventory_pulse = HudPulse()
+        self.warehouse_pulse = HudPulse()
+        self._inventory_shake = 0.0
+        self._money_synced = False
+        self._low_energy_active = False
+        self._low_energy_on = False
+        self._low_energy_timer = QTimer(self)
+        self._low_energy_timer.setInterval(450)
+        self._low_energy_timer.timeout.connect(self._toggle_low_energy)
         self.setObjectName("hud")
         self.setStyleSheet(
             "QWidget#hud {"
@@ -174,6 +186,99 @@ class HUD(QWidget):
         """Attach the bridge that reacts to pause/resume."""
         self.audio_bridge = bridge
 
+    def set_effects(self, effects: Any) -> None:
+        """Attach the effect system that drives HUD pulses and the money roll."""
+        self.effects = effects
+        self._money_synced = False
+        if effects is not None:
+            attach = getattr(effects, "attach_hud", None)
+            if callable(attach):
+                attach(self)
+        self.refresh()
+
+    def pulse_money(self) -> None:
+        """Pulse the money label after a sale."""
+        self.money_pulse.trigger(1.0)
+
+    def pulse_inventory(self) -> None:
+        """Pulse the inventory label."""
+        self.inventory_pulse.trigger(1.0)
+
+    def pulse_warehouse(self) -> None:
+        """Pulse the warehouse label after an unload."""
+        self.warehouse_pulse.trigger(1.0)
+
+    def shake_inventory(self) -> None:
+        """Shake the inventory label when mining fails because it is full."""
+        self._inventory_shake = 1.0
+        self.inventory_pulse.trigger(0.8)
+
+    def set_low_energy(self, active: bool) -> None:
+        """Start or stop the low-battery blink."""
+        active = bool(active)
+        if active == self._low_energy_active:
+            return
+        self._low_energy_active = active
+        self._low_energy_on = active
+        if active:
+            self._low_energy_timer.start()
+        else:
+            self._low_energy_timer.stop()
+            self.energy_label.setStyleSheet("")
+            self.energy_bar.setToolTip("")
+        self._apply_low_energy_style()
+
+    @property
+    def low_energy_active(self) -> bool:
+        """Whether the low-battery blink is running."""
+        return self._low_energy_active
+
+    def _toggle_low_energy(self) -> None:
+        self._low_energy_on = not self._low_energy_on
+        self._apply_low_energy_style()
+
+    def _apply_low_energy_style(self) -> None:
+        if not self._low_energy_active:
+            return
+        color = ERROR if self._low_energy_on else TEXT_DIM
+        self.energy_label.setStyleSheet(f"color: {color}; font-weight: bold;")
+        self.energy_bar.setToolTip("Battery low: return to a base or station.")
+
+    def apply_fx(self, dt: float) -> None:
+        """Advance HUD pulses and refresh the rolling money display."""
+        dt = max(0.0, float(dt))
+        effects = self.effects
+        counter = getattr(effects, "money_counter", None)
+        if counter is not None:
+            self.money_label.setText(f"Money: {counter.text()}")
+        self.money_pulse.advance(dt)
+        self.inventory_pulse.advance(dt)
+        self.warehouse_pulse.advance(dt)
+        self._style_pulse(self.money_label, self.money_pulse)
+        self._style_pulse(self.inventory_label, self.inventory_pulse)
+        self._style_pulse(self.warehouse_label, self.warehouse_pulse)
+        self._advance_inventory_shake(dt)
+
+    def _style_pulse(self, label: QLabel, pulse: HudPulse) -> None:
+        if pulse.active:
+            label.setStyleSheet(f"color: {ACCENT}; font-weight: bold;")
+        elif label is not self.inventory_label or self._inventory_shake <= 0.0:
+            label.setStyleSheet("")
+
+    def _advance_inventory_shake(self, dt: float) -> None:
+        if self._inventory_shake <= 0.0:
+            self.inventory_label.setIndent(0)
+            return
+        self._inventory_shake = max(0.0, self._inventory_shake - dt * 4.0)
+        amplitude = int(round(self._inventory_shake * 5.0))
+        phase = int(self._inventory_shake * 40.0) % 2
+        self.inventory_label.setIndent(amplitude if phase else 0)
+        if self._inventory_shake > 0.0:
+            self.inventory_label.setStyleSheet(f"color: {ERROR}; font-weight: bold;")
+        else:
+            self.inventory_label.setIndent(0)
+            self.inventory_label.setStyleSheet("")
+
     def _on_speaker_clicked(self, _checked: bool = False) -> None:
         self.toggle_mute()
 
@@ -259,6 +364,7 @@ class HUD(QWidget):
     def set_game(self, game: Any) -> None:
         """Attach a new game and re-subscribe to its events."""
         self.game = game
+        self._money_synced = False
         self._subscribe_events()
         self.refresh()
 
@@ -400,7 +506,15 @@ class HUD(QWidget):
         warehouse_capacity = _get(warehouse, "capacity", 0) or 0
         energy = int(_get(miner, "energy", 0) or 0)
         battery_capacity = int(_get(miner, "battery_capacity", 0) or 0)
-        self.money_label.setText(f"Money: {int(money)}")
+        counter = getattr(self.effects, "money_counter", None)
+        if counter is None:
+            self.money_label.setText(f"Money: {int(money)}")
+        elif not self._money_synced:
+            counter.reset(int(money))
+            self._money_synced = True
+            self.money_label.setText(f"Money: {counter.text()}")
+        else:
+            counter.set_target(int(money))
         self.inventory_label.setText(f"Inventory: {int(used)}/{int(capacity)}")
         self.energy_label.setText(f"Energy: {energy}/{battery_capacity}")
         self.energy_bar.setRange(0, max(1, battery_capacity))
