@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 )
 
 from minesim.audio.settings import AudioSettings
+from minesim.ui.cozy.settings import CozySettings
 from minesim.ui.floating_panel import FloatingPanel
 from minesim.ui.fx.settings import DENSITIES, EffectSettings
 from minesim.ui.theme import FONT_SIZE, TEXT, TEXT_DIM
@@ -52,11 +53,14 @@ class OptionsPanel(FloatingPanel):
         self.manager = audio
         self.settings = settings or getattr(audio, "settings", None) or AudioSettings.load()
         self.effect_settings = EffectSettings.load()
+        self.cozy_settings = CozySettings.load()
         self.effects: Any = None
+        self.cozy: Any = None
         self.sections: dict[str, QWidget] = {}
         self._syncing = False
         self._build_audio_section()
         self._build_visual_section()
+        self._build_cozy_section()
         self.sync_controls()
 
     # -- extension point ------------------------------------------------------
@@ -101,6 +105,10 @@ class OptionsPanel(FloatingPanel):
         self.sfx_checkbox.setObjectName("options_sfx_checkbox")
         self.sfx_checkbox.toggled.connect(self._on_sfx_enabled)
         layout.addWidget(self.sfx_checkbox)
+        self.ambient_checkbox = QCheckBox("Ambient sound", self.content_widget)
+        self.ambient_checkbox.setObjectName("options_ambient_checkbox")
+        self.ambient_checkbox.toggled.connect(self._on_ambient_enabled)
+        layout.addWidget(self.ambient_checkbox)
         self.mute_checkbox = QCheckBox("Mute all", self.content_widget)
         self.mute_checkbox.setObjectName("options_mute_checkbox")
         self.mute_checkbox.toggled.connect(self._on_muted)
@@ -119,6 +127,7 @@ class OptionsPanel(FloatingPanel):
 
     def _build_visual_section(self) -> None:
         layout = self.add_section("Visual")
+        self.visual_layout = layout
         self.particles_checkbox = QCheckBox("Particles", self.content_widget)
         self.particles_checkbox.setObjectName("options_particles_checkbox")
         self.particles_checkbox.toggled.connect(self._on_particles)
@@ -147,6 +156,39 @@ class OptionsPanel(FloatingPanel):
         density_row.addWidget(self.density_combo, 1)
         layout.addLayout(density_row)
         hint = QLabel("Effects scale down automatically at 20x speed.", self.content_widget)
+        hint.setStyleSheet(f"color: {TEXT_DIM};")
+        hint.setWordWrap(True)
+        layout.addWidget(hint)
+
+    def _build_cozy_section(self) -> None:
+        layout = self.visual_layout
+        self.cozy_look_checkbox = QCheckBox("Cozy look (vignette and warmth)", self.content_widget)
+        self.cozy_look_checkbox.setObjectName("options_cozy_look_checkbox")
+        self.cozy_look_checkbox.toggled.connect(self._on_cozy_look)
+        layout.addWidget(self.cozy_look_checkbox)
+        self.time_of_day_checkbox = QCheckBox("Time of day", self.content_widget)
+        self.time_of_day_checkbox.setObjectName("options_time_of_day_checkbox")
+        self.time_of_day_checkbox.toggled.connect(self._on_time_of_day)
+        layout.addWidget(self.time_of_day_checkbox)
+        self.weather_checkbox = QCheckBox("Weather", self.content_widget)
+        self.weather_checkbox.setObjectName("options_weather_checkbox")
+        self.weather_checkbox.toggled.connect(self._on_weather)
+        layout.addWidget(self.weather_checkbox)
+        lighting_row = QHBoxLayout()
+        lighting_label = QLabel("Lighting", self.content_widget)
+        lighting_label.setMinimumWidth(110)
+        self.lighting_combo = QComboBox(self.content_widget)
+        self.lighting_combo.setObjectName("options_lighting_combo")
+        for quality in ("off", "low", "high"):
+            self.lighting_combo.addItem(quality.title(), quality)
+        self.lighting_combo.currentIndexChanged.connect(self._on_lighting)
+        lighting_row.addWidget(lighting_label)
+        lighting_row.addWidget(self.lighting_combo, 1)
+        layout.addLayout(lighting_row)
+        hint = QLabel(
+            "The cozy look is purely visual; it never changes gameplay.",
+            self.content_widget,
+        )
         hint.setStyleSheet(f"color: {TEXT_DIM};")
         hint.setWordWrap(True)
         layout.addWidget(hint)
@@ -218,6 +260,14 @@ class OptionsPanel(FloatingPanel):
             self.manager.set_muted(bool(muted))
         self._persist()
 
+    def _on_ambient_enabled(self, enabled: bool) -> None:
+        if self._syncing:
+            return
+        self.settings.ambient_enabled = bool(enabled)
+        if self.manager is not None:
+            self.manager.set_ambient_enabled(bool(enabled))
+        self._persist()
+
     def _on_test_sound(self) -> None:
         if self.manager is not None:
             self.manager.play("ui_click", volume=0.8)
@@ -256,6 +306,43 @@ class OptionsPanel(FloatingPanel):
             self.effect_settings.density = str(density)
             self._apply_effects()
 
+    def _on_cozy_look(self, enabled: bool) -> None:
+        if self._syncing:
+            return
+        self.cozy_settings.cozy_look = bool(enabled)
+        self._apply_cozy()
+
+    def _on_time_of_day(self, enabled: bool) -> None:
+        if self._syncing:
+            return
+        self.cozy_settings.time_of_day = bool(enabled)
+        self._apply_cozy()
+
+    def _on_weather(self, enabled: bool) -> None:
+        if self._syncing:
+            return
+        self.cozy_settings.weather = bool(enabled)
+        self._apply_cozy()
+
+    def _on_lighting(self, index: int) -> None:
+        if self._syncing:
+            return
+        quality = self.lighting_combo.itemData(int(index))
+        if quality:
+            self.cozy_settings.lighting = str(quality)
+            self._apply_cozy()
+
+    def _apply_cozy(self) -> None:
+        self.cozy_settings = self.cozy_settings.clamped()
+        if self.cozy is not None:
+            apply = getattr(self.cozy, "apply_settings", None)
+            if callable(apply):
+                apply(self.cozy_settings)
+        try:
+            self.cozy_settings.save()
+        except Exception:
+            pass
+
     def _apply_effects(self) -> None:
         self.effect_settings = self.effect_settings.clamped()
         if self.effects is not None:
@@ -291,6 +378,15 @@ class OptionsPanel(FloatingPanel):
             self.settings = audio.settings
         self.sync_controls()
 
+    def set_cozy(self, cozy: Any) -> None:
+        """Attach the cozy overlay so visual options apply immediately."""
+        self.cozy = cozy
+        settings = getattr(cozy, "settings", None)
+        if settings is not None:
+            self.cozy_settings = settings.clamped()
+        self.sync_controls()
+        self._apply_cozy()
+
     def set_effects(self, effects: Any) -> None:
         """Attach or replace the effect system after construction."""
         self.effects = effects
@@ -312,6 +408,8 @@ class OptionsPanel(FloatingPanel):
             self.sfx_value.setText(f"{_percent(settings.sfx)}%")
             self.music_checkbox.setChecked(bool(settings.music_enabled))
             self.sfx_checkbox.setChecked(bool(settings.sfx_enabled))
+            ambient_enabled = getattr(settings, "ambient_enabled", True)
+            self.ambient_checkbox.setChecked(bool(ambient_enabled))
             self.mute_checkbox.setChecked(bool(settings.muted))
             effects = self.effect_settings.clamped()
             self.effect_settings = effects
@@ -322,6 +420,14 @@ class OptionsPanel(FloatingPanel):
             index = self.density_combo.findData(effects.density)
             if index >= 0:
                 self.density_combo.setCurrentIndex(index)
+            cozy = self.cozy_settings.clamped()
+            self.cozy_settings = cozy
+            self.cozy_look_checkbox.setChecked(bool(cozy.cozy_look))
+            self.time_of_day_checkbox.setChecked(bool(cozy.time_of_day))
+            self.weather_checkbox.setChecked(bool(cozy.weather))
+            lighting_index = self.lighting_combo.findData(cozy.lighting)
+            if lighting_index >= 0:
+                self.lighting_combo.setCurrentIndex(lighting_index)
         finally:
             self._syncing = False
 

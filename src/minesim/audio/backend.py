@@ -64,6 +64,10 @@ class AudioBackend(ABC):
         """Start a looping ambience track."""
 
     @abstractmethod
+    def stop_ambience(self, fade_ms: int = 0) -> None:
+        """Stop the looping ambience track, optionally fading out."""
+
+    @abstractmethod
     def set_volumes(self, master: float, music: float, sfx: float) -> None:
         """Set the global volume levels."""
 
@@ -119,6 +123,9 @@ class NullBackend(AudioBackend):
     def play_ambience(self, loop_id: str, volume: float = 1.0, fade_ms: int = 0) -> None:
         self.calls.append(AudioCall("ambience", loop_id, float(volume), fade_ms=int(fade_ms)))
 
+    def stop_ambience(self, fade_ms: int = 0) -> None:
+        self.calls.append(AudioCall("stop_ambience", fade_ms=int(fade_ms)))
+
     def set_volumes(self, master: float, music: float, sfx: float) -> None:
         self.volumes = (float(master), float(music), float(sfx))
         self.calls.append(AudioCall("volumes", volume=float(master)))
@@ -148,6 +155,7 @@ class QtBackend(AudioBackend):
         self._music = 1.0
         self._sfx = 1.0
         self._ambience_volume = 1.0
+        self._ambience_track: str | None = None
         self._music_track: str | None = None
         self._music_index = 0
         self._music_players = [self._make_player(), self._make_player()]
@@ -263,6 +271,8 @@ class QtBackend(AudioBackend):
             path = self._cache.music_path(loop_id)
         if not path.is_file():
             return
+        if self._ambience_track == loop_id:
+            return
         player, output = self._ambience_player
         player.stop()
         player.setSource(self._QUrl.fromLocalFile(str(path)))
@@ -270,7 +280,13 @@ class QtBackend(AudioBackend):
         output.setVolume(0.0)
         player.play()
         self._ambience_volume = max(0.0, min(1.0, float(volume)))
+        self._ambience_track = loop_id
         self._fade(output, 0.0, self._master * self._ambience_volume, fade_ms)
+
+    def stop_ambience(self, fade_ms: int = 0) -> None:
+        player, output = self._ambience_player
+        self._fade(output, float(output.volume()), 0.0, fade_ms, player.stop)
+        self._ambience_track = None
 
     def set_volumes(self, master: float, music: float, sfx: float) -> None:
         self._master = max(0.0, min(1.0, float(master)))

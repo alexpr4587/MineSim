@@ -31,6 +31,7 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QPushButton, QWidget
 
 from minesim.core.save import DEFAULT_SKIN
+from minesim.ui.cozy.overlay import CozyOverlay
 from minesim.ui.fx.system import EffectSystem
 from minesim.ui.sprites import SpriteBook
 from minesim.ui.terrain_shader import render_chunk
@@ -151,6 +152,7 @@ class WorldView(QWidget):
     selected_miner_changed = Signal(int)
     follow_selected_changed = Signal(bool)
     viewed_layer_changed = Signal(int)
+    weather_changed = Signal(str)
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         tile_px_arg = kwargs.pop("tile_px", None)
@@ -189,6 +191,7 @@ class WorldView(QWidget):
         self._visual_x: float = miner_pos[0]
         self._visual_y: float = miner_pos[1]
         self.effects = EffectSystem(self.game, world_view=self)
+        self.cozy = CozyOverlay(self)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.recenter_button = QPushButton("Recenter (C)", self)
         self.recenter_button.setVisible(False)
@@ -453,6 +456,7 @@ class WorldView(QWidget):
             self.selected_miner_id = 0
         self.viewed_layer = self._clamp_layer(self._miner_layer(self.miner))
         self.effects.set_game(game)
+        self.cozy.set_game(game)
         self.update()
 
     def _selected_skin(self) -> str:
@@ -579,6 +583,21 @@ class WorldView(QWidget):
     def toggle_terrain_lighting(self) -> None:
         """Toggle lit terrain (H when the world view has focus)."""
         self.set_terrain_lighting(not self.terrain_lighting)
+
+    def set_time_override(self, phase: str | None) -> None:
+        """Force a named time of day (used by screenshots)."""
+        self.cozy.set_time_override(phase)
+        self.update()
+
+    def set_weather_override(self, kind: str | None) -> None:
+        """Force the surface weather (used by screenshots)."""
+        self.cozy.set_weather_override(kind)
+        self.update()
+
+    def set_cozy_settings(self, settings: Any) -> None:
+        """Apply cozy-look options to the overlay."""
+        self.cozy.apply_settings(settings)
+        self.update()
 
     # -- camera / zoom / grid ----------------------------------------------------
 
@@ -1197,6 +1216,8 @@ class WorldView(QWidget):
         self, painter: QPainter, miner: Any, sx: float, sy: float, *, badge: bool
     ) -> None:
         radius = max(4.0, self.tile_px * 0.36)
+        sway = self.cozy.sway_pixels(int(_get(miner, "id", 0) or 0))
+        sx += sway
         self._draw_miner_shadow(painter, sx, sy, radius)
         pixmap = self.miner_pixmap(miner)
         if pixmap is not None:
@@ -1273,6 +1294,7 @@ class WorldView(QWidget):
         """Draw visible chunk pixmaps, grid, base, miner and effects."""
         painter = QPainter(self)
         try:
+            self.cozy.update(self._tick())
             painter.fillRect(self.rect(), QColor(BACKGROUND))
             shake_x, shake_y = self.effects.shake_offset()
             zoom = self.effects.zoom_factor()
@@ -1306,11 +1328,15 @@ class WorldView(QWidget):
                             left, _ = self.world_to_screen(x0, ty)
                             right, _ = self.world_to_screen(x1, ty)
                             painter.drawLine(int(left), int(sy), int(right), int(sy))
+                    self.cozy.paint_tint(painter, self.rect())
+                    self.cozy.paint_lights(painter, self.rect())
                     self._draw_base(painter)
                 self._draw_miner(painter)
+                self.cozy.paint_ambient(painter, self.rect())
                 self.effects.paint(painter)
             finally:
                 painter.restore()
+            self.cozy.paint_foreground(painter, self.rect())
             if self._fade_alpha > 0.0:
                 overlay = QColor(BACKGROUND)
                 overlay.setAlpha(int(round(255 * min(1.0, self._fade_alpha))))

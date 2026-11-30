@@ -40,6 +40,7 @@ class AudioSettings:
     sfx: float = 0.6
     music_enabled: bool = True
     sfx_enabled: bool = True
+    ambient_enabled: bool = True
     muted: bool = False
     hint_shown: bool = False
 
@@ -51,6 +52,7 @@ class AudioSettings:
             sfx=max(0.0, min(1.0, float(self.sfx))),
             music_enabled=bool(self.music_enabled),
             sfx_enabled=bool(self.sfx_enabled),
+            ambient_enabled=bool(self.ambient_enabled),
             muted=bool(self.muted),
             hint_shown=bool(self.hint_shown),
         )
@@ -69,6 +71,7 @@ class AudioSettings:
             sfx=_to_float(settings.value(f"{prefix}/sfx", 0.6), 0.6),
             music_enabled=_to_bool(settings.value(f"{prefix}/music_enabled", True), True),
             sfx_enabled=_to_bool(settings.value(f"{prefix}/sfx_enabled", True), True),
+            ambient_enabled=_to_bool(settings.value(f"{prefix}/ambient_enabled", True), True),
             muted=_to_bool(settings.value(f"{prefix}/muted", False), False),
             hint_shown=_to_bool(settings.value(f"{prefix}/hint_shown", False), False),
         ).clamped()
@@ -86,6 +89,7 @@ class AudioSettings:
         settings.setValue(f"{prefix}/sfx", values.sfx)
         settings.setValue(f"{prefix}/music_enabled", values.music_enabled)
         settings.setValue(f"{prefix}/sfx_enabled", values.sfx_enabled)
+        settings.setValue(f"{prefix}/ambient_enabled", values.ambient_enabled)
         settings.setValue(f"{prefix}/muted", values.muted)
         settings.setValue(f"{prefix}/hint_shown", values.hint_shown)
         sync = getattr(settings, "sync", None)

@@ -13,6 +13,7 @@ from PySide6.QtCore import QObject, QThread, Signal, Slot
 
 from minesim import __version__
 from minesim.audio import synth
+from minesim.audio.ambience import load_ambience_beds, render_ambience
 from minesim.audio.content import read_content_json, read_content_text
 from minesim.audio.music import load_music_moods, render_loop
 from minesim.audio.recipes import estimated_duration, load_sfx_recipes, render_sfx
@@ -63,6 +64,7 @@ class AudioCache:
         self._key: str | None = None
         self._recipes: dict[str, AudioSfxRecipe] | None = None
         self._moods: dict[str, AudioMood] | None = None
+        self._ambiences: dict[str, Any] | None = None
         self._protections: AudioProtections | None = None
 
     def _fingerprint(self) -> str:
@@ -71,6 +73,7 @@ class AudioCache:
             "audio_sfx.json",
             "audio_music.json",
             "audio_events.json",
+            "audio_ambience.json",
             "audio.json",
         ):
             try:
@@ -118,6 +121,12 @@ class AudioCache:
         if self._moods is None:
             self._moods = load_music_moods(self.content_dir)
         return self._moods
+
+    def ambiences(self) -> dict[str, Any]:
+        """Return the validated ambience beds."""
+        if self._ambiences is None:
+            self._ambiences = load_ambience_beds(self.content_dir)
+        return self._ambiences
 
     def protections(self) -> AudioProtections:
         """Return the validated voice/interval limits."""
@@ -189,6 +198,7 @@ class AudioCache:
         try:
             recipes = self.recipes()
             moods = self.moods()
+            beds = self.ambiences()
         except ContentError:
             return False
         for sound_id, recipe in recipes.items():
@@ -203,6 +213,9 @@ class AudioCache:
                         return False
         for mood_id in moods:
             if not self.music_path(mood_id).is_file():
+                return False
+        for bed_id in beds:
+            if not self.ambience_path(bed_id).is_file():
                 return False
         return True
 
@@ -240,14 +253,25 @@ class AudioCache:
         path = self.music_dir / f"{mood_id}.wav"
         return synth.write_wav(path, loop)
 
+    def render_ambience(self, bed_id: str, seed: int = 0) -> Path:
+        """Render one ambience bed loop."""
+        bed = self.ambiences().get(bed_id)
+        if bed is None:
+            raise ContentError(f"audio_ambience.json: $.id: unknown ambience id '{bed_id}'")
+        loop = render_ambience(bed, seed=seed)
+        path = self.music_dir / f"{bed_id}.wav"
+        return synth.write_wav(path, loop)
+
     def render_all(self, seed: int = 0, bars: int = 8) -> None:
-        """Render every sound variant, combo pitch and music loop."""
+        """Render every sound variant, combo pitch, music loop and ambience bed."""
         for sound_id, recipe in self.recipes().items():
             self.render_sfx(sound_id, seed)
             for step in range(recipe.pitch_variants):
                 self.render_pitched_sfx(sound_id, step, seed)
         for mood_id in self.moods():
             self.render_music(mood_id, seed, bars)
+        for bed_id in self.ambiences():
+            self.render_ambience(bed_id, seed)
 
     def warm_async(self, callback: Any = None, bars: int = 8) -> AudioWarmThread | None:
         """Render the cache in a background thread and call ``callback`` when ready."""

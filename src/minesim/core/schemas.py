@@ -96,6 +96,11 @@ class Config(_ContentModel):
     hot_layer_min_heat: int = Field(default=1, ge=0)
     audio_hearing_radius: int = Field(default=14, ge=0)
     combo_window_ticks: int = Field(default=30, ge=0)
+    day_length_ticks: int = Field(default=24000, gt=0)
+    weather_cycle_ticks: int = Field(default=12000, gt=0)
+    weather_chance: float = Field(default=0.55, ge=0.0, le=1.0)
+    weather_min_duration_ticks: int = Field(default=1800, ge=0)
+    weather_max_duration_ticks: int = Field(default=4200, ge=0)
 
     @field_validator("contract_deadline_max")
     @classmethod
@@ -246,6 +251,7 @@ class Layer(_ContentModel):
     floor_tint: str = Field(default="#4a4a42", min_length=1)
     light_ambient: float = Field(default=1.0, ge=0.0, le=1.0)
     music: str = ""
+    ambience: str = ""
 
 
 class Biome(_ContentModel):
@@ -525,6 +531,26 @@ class AudioSfxRecipe(_ContentModel):
         return value
 
 
+class AudioAmbience(_ContentModel):
+    """A procedural ambience bed (audio_ambience.json)."""
+
+    id: str = Field(min_length=1)
+    kind: Literal["wind", "rain", "galleries", "deep", "abyss"]
+    duration: float = Field(default=8.0, gt=0.0, le=60.0)
+    gain: float = Field(default=0.6, ge=0.0, le=4.0)
+    params: dict[str, float] = Field(default_factory=dict)
+
+    @field_validator("params")
+    @classmethod
+    def _check_params(cls, value: dict[str, float]) -> dict[str, float]:
+        for key, number in value.items():
+            if not key:
+                raise ValueError("parameter names must not be empty")
+            if number != number or number in (float("inf"), float("-inf")):
+                raise ValueError(f"parameter '{key}' must be finite")
+        return value
+
+
 class AudioMood(_ContentModel):
     """A generative background music mood (audio_music.json)."""
 
@@ -587,6 +613,7 @@ class AudioProtections(_ContentModel):
 
 __all__ = [
     "Achievement",
+    "AudioAmbience",
     "AudioDuck",
     "AudioEventRule",
     "AudioMood",

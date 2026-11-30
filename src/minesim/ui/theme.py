@@ -23,6 +23,23 @@ __all__ = [
     "CONSOLE_ERR",
     "CONSOLE_INFO",
     "CONSOLE_OUT",
+    "COZY_DUST",
+    "COZY_EMBER",
+    "COZY_FIREFLY",
+    "COZY_FIREFLY_GLOW",
+    "COZY_GRADING",
+    "COZY_HEADLAMP",
+    "COZY_HEADLAMP_RGB",
+    "COZY_LAMP",
+    "COZY_LAMP_BRIGHT",
+    "COZY_LAMP_BRIGHT_RGB",
+    "COZY_LAMP_RGB",
+    "COZY_RAIN",
+    "COZY_RIPPLE",
+    "COZY_SLEEPY",
+    "COZY_SMOKE",
+    "COZY_VIGNETTE",
+    "COZY_WINDOW",
     "DISABLED_TEXT",
     "MINER_ID_COLORS",
     "ERROR",
@@ -116,6 +133,20 @@ COLORS: dict[str, str] = {
     "temperature_cool": "#c3e88d",
     "temperature_warm": "#ffd166",
     "temperature_hot": "#f7768e",
+    "cozy_lamp": "#ffd28c",
+    "cozy_lamp_bright": "#ffe0a0",
+    "cozy_headlamp": "#ffe8b4",
+    "cozy_dust": "#ffe2b2",
+    "cozy_firefly": "#d6ff96",
+    "cozy_firefly_glow": "#aaff6e",
+    "cozy_window": "#ffd88c",
+    "cozy_smoke": "#aaaabc",
+    "cozy_ember": "#ff8246",
+    "cozy_rain": "#b9d6ff",
+    "cozy_ripple": "#bedcff",
+    "cozy_vignette": "#0c0812",
+    "cozy_grading": "#ffecd6",
+    "cozy_sleepy": "#d2e1ff",
 }
 
 BACKGROUND = COLORS["background"]
@@ -168,6 +199,23 @@ EVENT_LABEL = COLORS["event_label"]
 TEMPERATURE_COOL = COLORS["temperature_cool"]
 TEMPERATURE_WARM = COLORS["temperature_warm"]
 TEMPERATURE_HOT = COLORS["temperature_hot"]
+COZY_LAMP = COLORS["cozy_lamp"]
+COZY_LAMP_BRIGHT = COLORS["cozy_lamp_bright"]
+COZY_HEADLAMP = COLORS["cozy_headlamp"]
+COZY_DUST = COLORS["cozy_dust"]
+COZY_FIREFLY = COLORS["cozy_firefly"]
+COZY_FIREFLY_GLOW = COLORS["cozy_firefly_glow"]
+COZY_WINDOW = COLORS["cozy_window"]
+COZY_SMOKE = COLORS["cozy_smoke"]
+COZY_EMBER = COLORS["cozy_ember"]
+COZY_RAIN = COLORS["cozy_rain"]
+COZY_RIPPLE = COLORS["cozy_ripple"]
+COZY_VIGNETTE = COLORS["cozy_vignette"]
+COZY_GRADING = COLORS["cozy_grading"]
+COZY_SLEEPY = COLORS["cozy_sleepy"]
+COZY_LAMP_RGB: tuple[int, int, int] = (255, 210, 140)
+COZY_LAMP_BRIGHT_RGB: tuple[int, int, int] = (255, 224, 160)
+COZY_HEADLAMP_RGB: tuple[int, int, int] = (255, 232, 180)
 
 MINER_ID_COLORS: tuple[str, ...] = (
     "#f2a541",

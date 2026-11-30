@@ -7,7 +7,8 @@
     "heat": 0,
     "floor_tint": "#4a4a42",
     "light_ambient": 1.0,
-    "music": "surface"
+    "music": "surface",
+    "ambience": "surface_wind"
   },
   {
     "index": 1,
@@ -17,7 +18,8 @@
     "heat": 0,
     "floor_tint": "#4a4438",
     "light_ambient": 0.7,
-    "music": "galleries"
+    "music": "galleries",
+    "ambience": "galleries"
   },
   {
     "index": 2,
@@ -27,7 +29,8 @@
     "heat": 1,
     "floor_tint": "#3a2e3e",
     "light_ambient": 0.5,
-    "music": "deep"
+    "music": "deep",
+    "ambience": "deep"
   },
   {
     "index": 3,
@@ -37,6 +40,7 @@
     "heat": 2,
     "floor_tint": "#2b1e2a",
     "light_ambient": 0.3,
-    "music": "abyss"
+    "music": "abyss",
+    "ambience": "abyss"
   }
 ]

@@ -78,5 +78,10 @@
   "overload_penalty": 0.5,
   "hot_layer_min_heat": 1,
   "audio_hearing_radius": 14,
-  "combo_window_ticks": 30
+  "combo_window_ticks": 30,
+  "day_length_ticks": 24000,
+  "weather_cycle_ticks": 12000,
+  "weather_chance": 0.55,
+  "weather_min_duration_ticks": 1800,
+  "weather_max_duration_ticks": 4200
 }

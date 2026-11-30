@@ -286,6 +286,7 @@ class MainWindow(QMainWindow):
         self.world_view.effects.attach_hud(self.hud)
         self.hud.set_effects(self.world_view.effects)
         self.options_panel.set_effects(self.world_view.effects)
+        self.options_panel.set_cozy(self.world_view.cozy)
         self.world_view.effects.set_speed_provider(lambda: self.game_loop.speed)
         self.loop = self.game_loop
         self.game_loop.start()

@@ -44,6 +44,7 @@ class AudioManager:
         self._pause_duck = 0.0
         self._paused = False
         self._mood: str | None = None
+        self._ambience: str | None = None
         self._apply_volumes()
 
     @property
@@ -55,6 +56,11 @@ class AudioManager:
     def mood(self) -> str | None:
         """The currently requested music mood."""
         return self._mood
+
+    @property
+    def ambience(self) -> str | None:
+        """The ambience loop currently requested."""
+        return self._ambience
 
     @property
     def voice_count(self) -> int:
@@ -163,6 +169,32 @@ class AudioManager:
         self._mood = None
         self.backend.stop_music(fade_ms)
 
+    def set_ambience(self, loop_id: str, fade_ms: int = 1500) -> bool:
+        """Loop an ambience bed, unless ambient sound is disabled."""
+        loop_id = str(loop_id or "").strip()
+        if not loop_id:
+            self.stop_ambience(fade_ms)
+            return False
+        self._ambience = loop_id
+        if not self.settings.ambient_enabled or self.settings.muted:
+            self.backend.stop_ambience(fade_ms)
+            return False
+        self.backend.play_ambience(loop_id, volume=0.55, fade_ms=fade_ms)
+        return True
+
+    def stop_ambience(self, fade_ms: int = 800) -> None:
+        """Stop the ambience bed."""
+        self._ambience = None
+        self.backend.stop_ambience(fade_ms)
+
+    def set_ambient_enabled(self, enabled: bool) -> None:
+        """Enable or disable the ambient sound bed."""
+        self.settings.ambient_enabled = bool(enabled)
+        if not enabled:
+            self.backend.stop_ambience(600)
+        elif self._ambience and not self.settings.muted:
+            self.backend.play_ambience(self._ambience, volume=0.55, fade_ms=900)
+
     def duck(self, amount: float, ms: int) -> None:
         """Temporarily lower all audio by ``amount`` for ``ms`` milliseconds."""
         amount = max(0.0, min(1.0, float(amount)))
@@ -194,6 +226,10 @@ class AudioManager:
         """Mute or unmute all audio."""
         self.settings.muted = bool(muted)
         self._apply_volumes()
+        if self.settings.muted:
+            self.backend.stop_ambience(400)
+        elif self._ambience and self.settings.ambient_enabled:
+            self.backend.play_ambience(self._ambience, volume=0.55, fade_ms=600)
 
     def set_music_enabled(self, enabled: bool) -> None:
         """Enable or disable background music."""

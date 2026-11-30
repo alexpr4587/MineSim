@@ -16,11 +16,14 @@ from typing import Any
 from minesim.audio.events import EVENT_TYPES, load_audio_events, rule_matches
 from minesim.core.events import LayerChanged, MineAttempted
 from minesim.core.schemas import AudioEventRule
+from minesim.ui.cozy.events import WeatherChanged
 
-__all__ = ["AudioBridge", "MOOD_FALLBACK"]
+__all__ = ["AudioBridge", "AMBIENCE_FALLBACK", "MOOD_FALLBACK"]
 
 MOOD_FALLBACK: tuple[str, ...] = ("surface", "galleries", "deep", "abyss")
+AMBIENCE_FALLBACK: tuple[str, ...] = ("surface_wind", "galleries", "deep", "abyss")
 MUSIC_FADE_MS = 2000
+AMBIENCE_FADE_MS = 1500
 
 
 def _get(obj: Any, name: str, default: Any = None) -> Any:
@@ -54,12 +57,15 @@ class AudioBridge:
         self._unsubscribes: list[Callable[[], None]] = []
         self._view_unsubscribe: Callable[[], None] | None = None
         self._mood: str | None = None
+        self._ambience: str | None = None
+        self._weather: str = self._read_weather()
         self._combo: int = 0
         self._last_mine_tick: int | None = None
         self._paused: bool = False
         self._subscribe()
         self._watch_world_view()
         self.sync_music()
+        self.sync_ambience()
 
     # -- properties -----------------------------------------------------------
 
@@ -84,6 +90,16 @@ class AudioBridge:
         return self._mood
 
     @property
+    def ambience(self) -> str | None:
+        """The ambience bed currently requested by the bridge."""
+        return self._ambience
+
+    @property
+    def weather(self) -> str:
+        """The current surface weather kind seen by the bridge."""
+        return self._weather
+
+    @property
     def paused(self) -> bool:
         """Whether the bridge is in the paused state."""
         return self._paused
@@ -104,6 +120,10 @@ class AudioBridge:
                 continue
             unsubscribe = bus.subscribe(event_type, self.handle_event)
             self._unsubscribes.append(unsubscribe)
+        try:
+            self._unsubscribes.append(bus.subscribe(WeatherChanged, self.handle_weather))
+        except Exception:
+            pass
 
     def _unsubscribe(self) -> None:
         for unsubscribe in self._unsubscribes:
@@ -137,8 +157,11 @@ class AudioBridge:
         self.game = game
         self.content = _get(game, "content") or self.content
         self._subscribe()
+        self._weather = self._read_weather()
         self._mood = None
+        self._ambience = None
         self.sync_music()
+        self.sync_ambience()
 
     def set_world_view(self, world_view: Any) -> None:
         """Attach the world view used for camera and layer information."""
@@ -146,8 +169,10 @@ class AudioBridge:
             self._view_unsubscribe()
             self._view_unsubscribe = None
         self.world_view = world_view
+        self._weather = self._read_weather()
         self._watch_world_view()
         self.sync_music()
+        self.sync_ambience()
 
     def close(self) -> None:
         """Stop listening to events and the world view."""
@@ -157,6 +182,20 @@ class AudioBridge:
             self._view_unsubscribe = None
 
     # -- event handling -------------------------------------------------------
+
+    def _read_weather(self) -> str:
+        cozy = _get(self.world_view, "cozy")
+        weather = _get(cozy, "weather")
+        kind = str(_get(weather, "kind", "clear") or "clear")
+        return kind
+
+    def handle_weather(self, event: Any) -> None:
+        """Remember the surface weather and switch the ambience bed."""
+        kind = str(_get(event, "kind", "clear") or "clear")
+        if kind == self._weather:
+            return
+        self._weather = kind
+        self.sync_ambience()
 
     def handle_event(self, event: Any) -> None:
         """Play every sound rule that matches ``event``."""
@@ -360,16 +399,60 @@ class AudioBridge:
         return set()
 
     def set_viewed_layer(self, layer: int, force: bool = False) -> None:
-        """Select the music mood of ``layer`` with a two second crossfade."""
+        """Select the music mood and ambience bed of ``layer``."""
         mood = self.mood_for_layer(int(layer))
-        if mood == self._mood and not force:
-            return
-        self._mood = mood
-        self.manager.set_mood(mood, fade_ms=MUSIC_FADE_MS)
+        if mood != self._mood or force:
+            self._mood = mood
+            self.manager.set_mood(mood, fade_ms=MUSIC_FADE_MS)
+        self.sync_ambience(force=force)
 
     def sync_music(self, force: bool = False) -> None:
         """Apply the music mood of the current viewed layer."""
         self.set_viewed_layer(self.viewed_layer(), force=force)
+
+    def ambience_for_layer(self, layer: int, weather: str | None = None) -> str:
+        """Return the ambience bed id for ``layer`` and surface weather."""
+        kind = self._weather if weather is None else str(weather)
+        if int(layer) == 0 and kind == "rain":
+            return "rain"
+        layer_def = None
+        getter = _get(self.content, "get_layer")
+        if callable(getter):
+            try:
+                layer_def = getter(int(layer))
+            except Exception:
+                layer_def = None
+        if layer_def is None:
+            layers = _get(self.content, "layers")
+            if isinstance(layers, dict):
+                layer_def = layers.get(int(layer))
+        bed = str(_get(layer_def, "ambience", "") or "")
+        available = self._available_beds()
+        if bed and (not available or bed in available):
+            return bed
+        index = max(0, min(len(AMBIENCE_FALLBACK) - 1, int(layer)))
+        fallback = AMBIENCE_FALLBACK[index]
+        if available and fallback not in available:
+            return next(iter(available))
+        return fallback
+
+    def _available_beds(self) -> set[str]:
+        cache = _get(self.manager, "cache")
+        loader = _get(cache, "ambiences")
+        if callable(loader):
+            try:
+                return set(loader())
+            except Exception:
+                return set()
+        return set()
+
+    def sync_ambience(self, force: bool = False) -> None:
+        """Apply the ambience bed for the viewed layer and weather."""
+        bed = self.ambience_for_layer(self.viewed_layer())
+        if bed == self._ambience and not force:
+            return
+        self._ambience = bed
+        self.manager.set_ambience(bed, fade_ms=AMBIENCE_FADE_MS)
 
     # -- pause / mute ---------------------------------------------------------
 

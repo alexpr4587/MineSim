@@ -23,6 +23,8 @@ layer N, run a short mining session and save ``artifacts/ui_layer_N.png``),
 ``artifacts/ui_dock.png``), ``--climate`` (a hot layer, a low battery and the
 energy/climate HUD with the miners panel, saved as ``artifacts/ui_climate.png``),
 ``--options`` (the audio options panel, saved as ``artifacts/ui_options.png``),
+``--time dawn|day|dusk|night`` and ``--weather rain|clear`` (cozy-look scenes
+saved as ``artifacts/ui_cozy_*.png``),
 ``--preset hero|editor|layers|market|miners|base`` (deterministic press scenes
 saved at 1920x1080 and 1080x1920 into ``docs/press/``) and ``--output``.
 """
@@ -887,6 +889,8 @@ def build_window(
     climate: bool = False,
     options: bool = False,
     fx: bool = False,
+    time_of_day: str | None = None,
+    weather: str | None = None,
 ) -> MainWindow:
     """Build the real main window and run ``ticks`` engine ticks."""
     app = QApplication.instance() or QApplication([])
@@ -989,6 +993,16 @@ def build_window(
     if fx:
         window.game_loop.stop()
         prepare_fx(window, game, app)
+    if time_of_day is not None or weather is not None:
+        window.game_loop.stop()
+        cozy = window.world_view.cozy
+        if time_of_day is not None:
+            cozy.settings.time_of_day = True
+        if weather is not None:
+            cozy.settings.weather = True
+        cozy.apply_settings(cozy.settings)
+        window.world_view.set_time_override(time_of_day)
+        window.world_view.set_weather_override(weather)
     window.hud.refresh()
     editor_panel = getattr(window, "editor_panel", None)
     if (
@@ -1131,6 +1145,18 @@ def main() -> int:
         help="show particles, floating text, HUD pulses and save artifacts/ui_fx.png",
     )
     parser.add_argument(
+        "--time",
+        choices=("dawn", "day", "dusk", "night"),
+        default=None,
+        help="force a time of day and save artifacts/ui_cozy_<time>.png",
+    )
+    parser.add_argument(
+        "--weather",
+        choices=("rain", "clear"),
+        default=None,
+        help="force surface weather and save artifacts/ui_cozy_<weather>.png",
+    )
+    parser.add_argument(
         "--preset",
         choices=PRESS_PRESETS,
         default=None,
@@ -1162,6 +1188,8 @@ def main() -> int:
         climate=args.climate,
         options=args.options,
         fx=args.fx,
+        time_of_day=args.time,
+        weather=args.weather,
     )
     for panel_name in (
         "achievements_panel",
@@ -1275,6 +1303,9 @@ def main() -> int:
         default_name = "ui_options.png"
     if args.fx:
         default_name = "ui_fx.png"
+    if args.time is not None or args.weather is not None:
+        parts = [part for part in (args.time, args.weather) if part]
+        default_name = "ui_cozy_" + "_".join(parts) + ".png"
     out = args.output or (Path(__file__).resolve().parents[1] / "artifacts" / default_name)
     out.parent.mkdir(parents=True, exist_ok=True)
     window.grab().save(str(out))
