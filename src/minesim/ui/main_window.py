@@ -29,7 +29,9 @@ from minesim.ui.base_panel import BasePanel
 from minesim.ui.editor_panel import EditorPanel, default_scripts_dir
 from minesim.ui.floating_panel import ensure_settings_names
 from minesim.ui.game_loop import GameLoop
+from minesim.ui.goals_widget import GoalsWidget
 from minesim.ui.hud import HUD
+from minesim.ui.journal_panel import JournalPanel
 from minesim.ui.links import (
     BUG_REPORT_URL,
     FEEDBACK_URL,
@@ -39,6 +41,7 @@ from minesim.ui.market_panel import MarketPanel
 from minesim.ui.miners_panel import MinersPanel
 from minesim.ui.options_panel import OptionsPanel
 from minesim.ui.toasts import ToastManager
+from minesim.ui.tutorial_overlay import TutorialOverlay
 from minesim.ui.upgrades_panel import UpgradesPanel
 from minesim.ui.wardrobe_panel import WardrobePanel
 from minesim.ui.world_view import WorldView
@@ -58,6 +61,7 @@ _SINGLE_KEYS = {
     Qt.Key.Key_G,
     Qt.Key.Key_H,
     Qt.Key.Key_O,
+    Qt.Key.Key_J,
     Qt.Key.Key_Space,
     Qt.Key.Key_1,
     Qt.Key.Key_2,
@@ -248,27 +252,51 @@ class MainWindow(QMainWindow):
             game=game,
             parent=self,
         )
+        self.journal_panel = JournalPanel(
+            game=game,
+            parent=self,
+        )
         self.floating_panels["achievements"] = self.achievements_panel
         self.floating_panels["upgrades"] = self.upgrades_panel
         self.floating_panels["wardrobe"] = self.wardrobe_panel
         self.floating_panels["base"] = self.base_panel
         self.floating_panels["market"] = self.market_panel
+        self.floating_panels["journal"] = self.journal_panel
         self.miners_panel.hide()
         self.achievements_panel.hide()
         self.upgrades_panel.hide()
         self.wardrobe_panel.hide()
         self.base_panel.hide()
         self.market_panel.hide()
+        self.journal_panel.hide()
         self.wardrobe_panel.skin_selected.connect(lambda _skin: self.world_view.update())
 
         # Toasts for achievement unlocks.
         self.toast_manager = ToastManager(self, game)
+
+        # Next-goals HUD widget (bottom left) and the first-run guide.
+        self.goals_widget = GoalsWidget(game, parent=self)
+        self.goals_widget.goal_clicked.connect(self.show_achievements_at)
+        self.goals_widget.show()
+        self.tutorial_overlay = TutorialOverlay(
+            game,
+            parent=self,
+            resolver=self._tutorial_target,
+        )
+        self.tutorial = self.tutorial_overlay
+        self.hud.money_label.setObjectName("hud_money_label")
+        try:
+            self.run_button = self.editor_panel.run_button
+            self.run_button.setObjectName("editor_run_button")
+        except Exception:
+            self.run_button = None
 
         # Options panel (O): audio controls now, more sections later.
         self.audio = audio
         self.audio_cache = audio_cache
         self.audio_bridge = None
         self.options_panel = OptionsPanel(game=game, audio=audio, parent=self)
+        self.options_panel.set_reset_tutorial_callback(self._reset_tutorial)
         self.options_panel.hide()
         self.floating_panels["options"] = self.options_panel
 
@@ -309,6 +337,70 @@ class MainWindow(QMainWindow):
             self.editor_panel.show()
         self.api_panel.hide()
         self.world_view.setFocus()
+        self._layout_overlays()
+        QTimer.singleShot(0, self._layout_overlays)
+        self.tutorial_overlay.start_if_new(game.is_new_game)
+        self._goals_timer = QTimer(self)
+        self._goals_timer.setInterval(900)
+        self._goals_timer.timeout.connect(self._refresh_goals)
+        self._goals_timer.start()
+
+    # -- overlays --------------------------------------------------------------
+
+    def _tutorial_target(self, name: str) -> QWidget | None:
+        """Resolve the tutorial highlight object names to real widgets."""
+        targets = {
+            "editor_panel": self.editor_panel,
+            "editor_run_button": getattr(self, "run_button", None),
+            "world_view": self.world_view,
+            "hud_money_label": self.hud.money_label,
+            "upgrades_panel": self.upgrades_panel,
+            "achievements_panel": self.achievements_panel,
+            "hud": self.hud,
+        }
+        return targets.get(str(name))
+
+    def _layout_overlays(self) -> None:
+        """Keep the goals widget pinned to the bottom left."""
+        goals = getattr(self, "goals_widget", None)
+        if goals is not None:
+            goals.move(12, max(48, self.height() - goals.height() - 36))
+            goals.raise_()
+        tutorial = getattr(self, "tutorial_overlay", None)
+        if tutorial is not None and tutorial.isVisible():
+            tutorial.raise_()
+
+    def _refresh_goals(self) -> None:
+        self._sync_goals_visibility()
+        goals = getattr(self, "goals_widget", None)
+        if goals is not None:
+            try:
+                goals.refresh()
+            except Exception:
+                pass
+            self._layout_overlays()
+
+    def _reset_tutorial(self) -> None:
+        """Reset the first-run guide and start it again."""
+        try:
+            self.game.tutorial.reset()
+            self.game.tutorial.start()
+        except Exception:
+            return
+        self.tutorial_overlay.sync()
+
+    def resizeEvent(self, event: Any) -> None:  # noqa: N802 - Qt override name
+        super().resizeEvent(event)
+        self._layout_overlays()
+
+    def _notify_tutorial(self, action: str) -> None:
+        try:
+            self.game.tutorial.notify_action(action)
+        except Exception:
+            pass
+        overlay = getattr(self, "tutorial_overlay", None)
+        if overlay is not None:
+            overlay.sync()
 
     # -- panel toggles -------------------------------------------------------------
 
@@ -318,6 +410,7 @@ class MainWindow(QMainWindow):
         self.editor = self.editor_panel
 
     def _sync_view_actions(self) -> None:
+        self._sync_goals_visibility()
         for action, panel in (
             (getattr(self, "_editor_action", None), getattr(self, "editor_panel", None)),
             (getattr(self, "_api_action", None), getattr(self, "api_panel", None)),
@@ -330,6 +423,7 @@ class MainWindow(QMainWindow):
             (getattr(self, "_wardrobe_action", None), getattr(self, "wardrobe_panel", None)),
             (getattr(self, "_base_action", None), getattr(self, "base_panel", None)),
             (getattr(self, "_market_action", None), getattr(self, "market_panel", None)),
+            (getattr(self, "_journal_action", None), getattr(self, "journal_panel", None)),
             (getattr(self, "_options_action", None), getattr(self, "options_panel", None)),
         ):
             if action is not None and panel is not None:
@@ -341,6 +435,8 @@ class MainWindow(QMainWindow):
     def toggle_editor(self) -> None:
         """Toggle the editor panel (E)."""
         self.editor_panel.toggle()
+        if self.editor_panel.isVisible():
+            self._notify_tutorial("editor_opened")
         self._sync_view_actions()
 
     def toggle_api_panel(self) -> None:
@@ -363,6 +459,7 @@ class MainWindow(QMainWindow):
     def show_editor(self) -> None:
         """Show the editor panel."""
         self.editor_panel.show_panel()
+        self._notify_tutorial("editor_opened")
         self._sync_view_actions()
 
     def hide_editor(self) -> None:
@@ -451,6 +548,8 @@ class MainWindow(QMainWindow):
     def toggle_achievements(self) -> None:
         """Toggle the achievements panel (L)."""
         self.achievements_panel.toggle()
+        if self.achievements_panel.isVisible():
+            self._notify_tutorial("achievements_opened")
         self._sync_view_actions()
 
     def toggle_upgrades(self) -> None:
@@ -461,6 +560,7 @@ class MainWindow(QMainWindow):
     def show_achievements(self) -> None:
         """Show the achievements panel."""
         self.achievements_panel.show_panel()
+        self._notify_tutorial("achievements_opened")
         self._sync_view_actions()
 
     def hide_achievements(self) -> None:
@@ -522,6 +622,37 @@ class MainWindow(QMainWindow):
         """Hide the market panel."""
         self.market_panel.hide_panel()
         self._sync_view_actions()
+
+    def toggle_journal(self) -> None:
+        """Toggle the journal panel (J)."""
+        self.journal_panel.toggle()
+        self._sync_view_actions()
+
+    def show_journal(self) -> None:
+        """Show the journal panel."""
+        self.journal_panel.show_panel()
+        self._sync_view_actions()
+
+    def hide_journal(self) -> None:
+        """Hide the journal panel."""
+        self.journal_panel.hide_panel()
+        self._sync_view_actions()
+
+    def _sync_goals_visibility(self) -> None:
+        """Hide the goals widget while the journal covers its corner."""
+        goals = getattr(self, "goals_widget", None)
+        journal = getattr(self, "journal_panel", None)
+        if goals is None:
+            return
+        goals.setVisible(not (journal is not None and journal.isVisible()))
+
+    def show_achievements_at(self, achievement_id: str) -> None:
+        """Open the achievements panel centered on ``achievement_id``."""
+        try:
+            self.achievements_panel.focus_node(str(achievement_id))
+        except Exception:
+            pass
+        self.show_achievements()
 
     def _on_view_action(self, panel: Any, checked: bool) -> None:
         if panel is None:
@@ -680,6 +811,13 @@ class MainWindow(QMainWindow):
         self._market_action.triggered.connect(
             lambda checked=False: self._on_view_action(self.market_panel, checked)
         )
+        self._journal_action = view_menu.addAction("&Journal")
+        self._journal_action.setCheckable(True)
+        self._journal_action.setShortcut(QKeySequence("Ctrl+J"))
+        self._journal_action.setToolTip("Toggle journal (J when world focused)")
+        self._journal_action.triggered.connect(
+            lambda checked=False: self._on_view_action(self.journal_panel, checked)
+        )
         self._miners_action = view_menu.addAction("&Miners")
         self._miners_action.setCheckable(True)
         self._miners_action.setShortcut(QKeySequence("Ctrl+T"))
@@ -810,6 +948,10 @@ class MainWindow(QMainWindow):
         self.wardrobe_panel.set_game(game)
         self.base_panel.set_game(game)
         self.market_panel.set_game(game)
+        self.journal_panel.set_game(game)
+        self.goals_widget.set_game(game)
+        self.tutorial_overlay.set_game(game)
+        self.options_panel.game = game
         self.toast_manager.set_game(game)
         self.api_panel.set_game(game)
         if self.audio_bridge is not None:
@@ -835,6 +977,9 @@ class MainWindow(QMainWindow):
             self.editor_panel.set_game(game)
         self.world_view.update()
         self.hud.refresh()
+        self._refresh_goals()
+        QTimer.singleShot(0, self._layout_overlays)
+        self.tutorial_overlay.start_if_new(game.is_new_game)
         self.game_loop.start()
 
     def _notify(self, message: str) -> None:
@@ -864,6 +1009,7 @@ class MainWindow(QMainWindow):
             getattr(self, "wardrobe_panel", None),
             getattr(self, "base_panel", None),
             getattr(self, "market_panel", None),
+            getattr(self, "journal_panel", None),
             getattr(self, "miners_panel", None),
         ):
             if panel is not None:
@@ -908,6 +1054,7 @@ class MainWindow(QMainWindow):
         """Refresh the HUD, world view and fleet panel."""
         self.hud.refresh()
         self.world_view.update()
+        self._refresh_goals()
         try:
             self.miners_panel.refresh()
         except Exception:
@@ -931,6 +1078,7 @@ class MainWindow(QMainWindow):
             getattr(self, "wardrobe_panel", None),
             getattr(self, "base_panel", None),
             getattr(self, "market_panel", None),
+            getattr(self, "journal_panel", None),
             getattr(self, "miners_panel", None),
         ):
             if panel is not None:
@@ -1033,6 +1181,10 @@ class MainWindow(QMainWindow):
             return
         if key == Qt.Key.Key_M:
             self.toggle_market()
+            event.accept()
+            return
+        if key == Qt.Key.Key_J:
+            self.toggle_journal()
             event.accept()
             return
         if key == Qt.Key.Key_T:

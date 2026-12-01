@@ -194,7 +194,7 @@ def test_layers_dock_and_charge_counters_from_the_engine():
 def test_v12_save_migrates_with_new_counters_at_zero(content):
     data = {"version": 12, "seed": 1, "progression": {"counters": {"tiles_moved": 5}}}
     migrated = migrate(data)
-    assert migrated["version"] == CURRENT_VERSION == 13
+    assert migrated["version"] == CURRENT_VERSION == 14
     state = ProgressionState.from_dict(migrated["progression"], content=content)
     assert state.get_counter("tiles_moved") == 5
     for name in (
@@ -215,5 +215,5 @@ def test_v12_save_migrates_with_new_counters_at_zero(content):
         assert state.get_counter(name) == 0
 
 
-def test_save_version_is_thirteen():
-    assert CURRENT_VERSION == 13
+def test_save_version_is_fourteen():
+    assert CURRENT_VERSION == 14

@@ -48,9 +48,13 @@ from minesim.core.commands import Mine, Move, Sell, Unload  # noqa: E402
 from minesim.core.direction import Direction  # noqa: E402
 from minesim.core.events import (  # noqa: E402
     AchievementUnlocked,
+    LayerChanged,
     MineAttempted,
+    MinerSpawned,
     OreMined,
+    ScriptStarted,
     Sold,
+    TickAdvanced,
     Unloaded,
     UpgradeBought,
 )
@@ -777,7 +781,9 @@ def build_press_window(
     """Build one deterministic press preset window at ``size``."""
     if preset not in PRESS_PRESETS:
         raise ValueError(f"unknown preset: {preset!r}")
-    QSettings("MineSim", "MineSim").clear()
+    settings = QSettings("MineSim", "MineSim")
+    settings.clear()
+    settings.setValue("audio/hint_shown", True)
     if scripts_dir is None:
         scripts_dir = Path(tempfile.mkdtemp(prefix="minesim_press_"))
         _write_press_scripts(scripts_dir)
@@ -789,6 +795,18 @@ def build_press_window(
     window.game_loop.stop()
     try:
         window._autosave_timer.stop()
+    except Exception:
+        pass
+    try:
+        window._goals_timer.stop()
+    except Exception:
+        pass
+    try:
+        window.game.tutorial.dismiss()
+        window.tutorial_overlay.hide_step()
+        window.tutorial_overlay._sync_timer.stop()
+        window.tutorial_overlay._pulse_timer.stop()
+        window.goals_widget.hide()
     except Exception:
         pass
     try:
@@ -829,6 +847,24 @@ def build_press_window(
     app.processEvents()
     window.resize(int(size[0]), int(size[1]))
     app.processEvents()
+    try:
+        window.world_view._anim_timer.stop()
+        window.world_view.snap_visual_to_miner()
+        window.world_view.set_viewed_layer(layer)
+        window.world_view.finish_layer_transition()
+        window.world_view.camera_x = center[0]
+        window.world_view.camera_y = center[1]
+        effects = window.world_view.effects
+        effects.particles.clear()
+        effects.floating.clear()
+        effects.rings.clear()
+        effects.zoom.reset()
+        effects.glow.reset()
+        effects.shake.reset()
+        effects.money_counter.reset(effects.money_counter.target)
+    except Exception:
+        pass
+    window.world_view.update()
     return window
 
 
@@ -871,6 +907,47 @@ def render_preset(
     return saved
 
 
+def prepare_journal(game: Game) -> Game:
+    """Discover a few entries and fill the records for a Journal shot."""
+    bus = game.events
+    bus.publish(OreMined(miner_id=0, ore_id="stone", amount=6, layer=0))
+    bus.publish(OreMined(miner_id=0, ore_id="coal", amount=3, layer=1))
+    bus.publish(OreMined(miner_id=0, ore_id="copper", amount=2, layer=1))
+    bus.publish(MineAttempted(miner_id=0, ore_id="stone", success=True, layer=0))
+    bus.publish(MineAttempted(miner_id=0, ore_id="stone", success=True, layer=0))
+    bus.publish(MineAttempted(miner_id=0, ore_id="stone", success=False, reason="miss", layer=0))
+    bus.publish(ScriptStarted())
+    for tick in range(0, 1200, 60):
+        bus.publish(TickAdvanced(tick=tick))
+        bus.publish(Sold(miner_id=0, money=5 + (tick // 60) % 4))
+    bus.publish(LayerChanged(miner_id=0, from_layer=0, to_layer=1))
+    bus.publish(LayerChanged(miner_id=0, from_layer=1, to_layer=2))
+    bus.publish(MinerSpawned(id=0))
+    bus.publish(MinerSpawned(id=1))
+    game.journal.discover("biomes", "quarry")
+    game.journal.discover("biomes", "deep_vein")
+    game.journal.discover("layers", "surface")
+    game.journal.discover("layers", "galleries")
+    game.journal.discover("layers", "deep")
+    game.journal.discover("events", "rich_vein")
+    game.journal.discover("skins", "rusty_bot")
+    return game
+
+
+def prepare_tutorial(window: MainWindow, step_id: str = "watch_miner") -> MainWindow:
+    """Put the first-run guide on a specific step for a screenshot."""
+    game = window.game
+    service = game.tutorial
+    service.maybe_start(True)
+    for _ in range(20):
+        step = service.current_step
+        if step is None or str(getattr(step, "id", "")) == step_id:
+            break
+        service.skip_step()
+    window.tutorial_overlay.sync()
+    return window
+
+
 def build_window(
     ticks: int = 300,
     size: tuple[int, int] = (1024, 768),
@@ -891,6 +968,10 @@ def build_window(
     fx: bool = False,
     time_of_day: str | None = None,
     weather: str | None = None,
+    goals: bool = False,
+    tutorial: bool = False,
+    journal: bool = False,
+    records: bool = False,
 ) -> MainWindow:
     """Build the real main window and run ``ticks`` engine ticks."""
     app = QApplication.instance() or QApplication([])
@@ -939,6 +1020,20 @@ def build_window(
         game.engine.miner_by_id(miner_id).x = dx
         game.engine.miner_by_id(miner_id).y = dy
     window = MainWindow(game, scripts_dir=scripts_dir) if scripts_dir else MainWindow(game)
+    if not tutorial:
+        try:
+            window.game.tutorial.dismiss()
+        except Exception:
+            pass
+        try:
+            window.tutorial_overlay.hide_step()
+        except Exception:
+            pass
+    if journal or records:
+        prepare_journal(game)
+        window.journal_panel.set_game(game)
+    if goals:
+        game.progression_state.counters["tiles_moved"] = 3
     window.world_view.set_terrain_lighting(not flat, persist=False)
     window.resize(size[0], size[1])
     window.show()
@@ -990,6 +1085,24 @@ def build_window(
         window.game_loop.stop()
         window.world_view.snap_visual_to_miner()
         window.world_view.center_on_miner()
+    if journal or records:
+        window.game_loop.stop()
+        try:
+            window.show_journal()
+        except Exception:
+            window.journal_panel.show_panel()
+        window.journal_panel.move(120, 60)
+        window.journal_panel.resize(760, 600 if journal else 470)
+        window.journal_panel.refresh()
+        if records:
+            window.journal_panel.tabs.setCurrentIndex(6)
+        else:
+            window.journal_panel.tabs.setCurrentIndex(0)
+    if goals:
+        window.game_loop.stop()
+        window.goals_widget.expand()
+        window.goals_widget.refresh()
+        window._layout_overlays()
     if fx:
         window.game_loop.stop()
         prepare_fx(window, game, app)
@@ -1048,6 +1161,9 @@ def build_window(
                 pass
     if events:
         _position_on_rich_vein(window, game)
+    if tutorial:
+        prepare_tutorial(window, "watch_miner")
+        window._layout_overlays()
     app.processEvents()
     return window
 
@@ -1163,6 +1279,26 @@ def main() -> int:
         help="build a press scene and save docs/press/<preset>.png plus its "
         "1080x1920 portrait variant",
     )
+    parser.add_argument(
+        "--goals",
+        action="store_true",
+        help="show the goals widget and save artifacts/ui_goals.png",
+    )
+    parser.add_argument(
+        "--tutorial",
+        action="store_true",
+        help="show a first-run guide step and save artifacts/ui_tutorial.png",
+    )
+    parser.add_argument(
+        "--journal",
+        action="store_true",
+        help="show the journal with discovered entries and save artifacts/ui_journal.png",
+    )
+    parser.add_argument(
+        "--records",
+        action="store_true",
+        help="show the journal Records tab and save artifacts/ui_records.png",
+    )
     parser.add_argument("--output-dir", type=Path, default=None)
     parser.add_argument("--output", type=Path, default=None)
     args = parser.parse_args()
@@ -1190,6 +1326,10 @@ def main() -> int:
         fx=args.fx,
         time_of_day=args.time,
         weather=args.weather,
+        goals=args.goals,
+        tutorial=args.tutorial,
+        journal=args.journal,
+        records=args.records,
     )
     for panel_name in (
         "achievements_panel",
@@ -1199,6 +1339,7 @@ def main() -> int:
         "api_panel",
         "base_panel",
         "market_panel",
+        "journal_panel",
         "miners_panel",
     ):
         if args.achievements and panel_name == "achievements_panel":
@@ -1212,6 +1353,8 @@ def main() -> int:
         if args.options and panel_name == "options_panel":
             continue
         if args.editor_tabs and panel_name == "editor_panel":
+            continue
+        if (args.journal or args.records) and panel_name == "journal_panel":
             continue
         panel = getattr(window, panel_name, None)
         if panel is not None:
@@ -1303,6 +1446,14 @@ def main() -> int:
         default_name = "ui_options.png"
     if args.fx:
         default_name = "ui_fx.png"
+    if args.goals:
+        default_name = "ui_goals.png"
+    if args.tutorial:
+        default_name = "ui_tutorial.png"
+    if args.journal:
+        default_name = "ui_journal.png"
+    if args.records:
+        default_name = "ui_records.png"
     if args.time is not None or args.weather is not None:
         parts = [part for part in (args.time, args.weather) if part]
         default_name = "ui_cozy_" + "_".join(parts) + ".png"

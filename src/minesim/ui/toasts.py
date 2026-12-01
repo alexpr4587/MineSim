@@ -14,6 +14,7 @@ from PySide6.QtWidgets import QLabel, QWidget
 
 from minesim.core.events import (
     AchievementUnlocked,
+    CodexDiscovered,
     LayerChanged,
     MinerOverheated,
     MinerRecovered,
@@ -101,6 +102,7 @@ class ToastManager(QObject):
             return
         try:
             bus.subscribe(AchievementUnlocked, self._on_achievement_unlocked)
+            bus.subscribe(CodexDiscovered, self._on_codex_discovered)
             bus.subscribe(WorldEventStarted, self._on_world_event_started)
             bus.subscribe(LayerChanged, self._on_layer_changed)
             bus.subscribe(MinerRescued, self._on_miner_rescued)
@@ -125,6 +127,25 @@ class ToastManager(QObject):
         title = str(_get(achievement, "title", achievement_id))
         message = self._reward_message(achievement)
         self._queue.append((title, message))
+        self._show_next()
+
+    def _on_codex_discovered(self, event: Any) -> None:
+        category = str(_get(event, "category", "") or "")
+        entry_id = str(_get(event, "id", "") or "")
+        if not category or not entry_id:
+            return
+        content = _get(self.game, "content")
+        entry = None
+        getter = _get(content, "get_codex_entry")
+        if callable(getter):
+            try:
+                entry = getter(category, entry_id)
+            except Exception:
+                entry = None
+        flavor = str(_get(entry, "flavor", "") or "")
+        label = entry_id.replace("_", " ").title()
+        title = f"Journal: {label}"
+        self._queue.append((title, flavor or f"New {category} entry."))
         self._show_next()
 
     def _on_layer_changed(self, event: Any) -> None:

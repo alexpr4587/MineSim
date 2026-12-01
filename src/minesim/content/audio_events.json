@@ -177,6 +177,12 @@
     "duck": { "amount": 0.5, "ms": 1200 }
   },
   {
+    "event": "CodexDiscovered",
+    "sound": "codex_entry",
+    "volume": 0.7,
+    "cooldown_ms": 250
+  },
+  {
     "event": "WorldEventStarted",
     "sound": "event_start",
     "volume": 0.7,

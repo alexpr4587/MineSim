@@ -8,10 +8,12 @@ from typing import Any
 from minesim.core.content import load_content
 from minesim.core.engine import GameEngine
 from minesim.core.events import EventBus
+from minesim.core.journal import JournalService, JournalState, Records
 from minesim.core.miner import Miner, PlayerStats
 from minesim.core.progression.service import ProgressionService
 from minesim.core.progression.state import ProgressionState
 from minesim.core.save import CURRENT_VERSION, DEFAULT_SKIN, SaveGame, default_save_path
+from minesim.core.tutorial import TutorialService, TutorialState
 from minesim.core.world import World, WorldGenerator
 
 __all__ = ["Game"]
@@ -44,6 +46,7 @@ class Game:
         if progression_state is None and state is not None:
             progression_state = state
         self._selected_skin: str = DEFAULT_SKIN
+        self._is_new_game: bool = True
         if engine is not None:
             self._engine = engine
             self._world = world if world is not None else engine.world
@@ -81,6 +84,16 @@ class Game:
                     self._content, self._progression_state, self._events, self._miner
                 )
             self._progression_service.attach_engine(engine)
+            self._journal = JournalService(
+                content=self._content,
+                events=self._events,
+                progression=self._progression_service,
+            )
+            self._tutorial = TutorialService(
+                content=self._content,
+                events=self._events,
+                progression=self._progression_service,
+            )
             return
         if content is None:
             if world is not None and getattr(world, "content", None) is not None:
@@ -109,6 +122,16 @@ class Game:
         self._progression_state = progression_state
         self._progression_service = progression_service
         self._player_stats = engine.player_stats
+        self._journal = JournalService(
+            content=content,
+            events=events,
+            progression=self._progression_service,
+        )
+        self._tutorial = TutorialService(
+            content=content,
+            events=events,
+            progression=self._progression_service,
+        )
 
     @property
     def content(self) -> Any:
@@ -200,6 +223,41 @@ class Game:
     def state(self) -> Any:
         """Alias for :attr:`progression_state`."""
         return self._progression_state
+
+    @property
+    def journal(self) -> JournalService:
+        """The journal and records service."""
+        return self._journal
+
+    @property
+    def journal_service(self) -> JournalService:
+        """Alias for :attr:`journal`."""
+        return self._journal
+
+    @property
+    def records(self) -> Records:
+        """The lifetime records shown in the Journal."""
+        return self._journal.records
+
+    @property
+    def tutorial(self) -> TutorialService:
+        """The first-run guide service."""
+        return self._tutorial
+
+    @property
+    def tutorial_service(self) -> TutorialService:
+        """Alias for :attr:`tutorial`."""
+        return self._tutorial
+
+    @property
+    def is_new_game(self) -> bool:
+        """True until this game is loaded from a save file."""
+        return bool(self._is_new_game)
+
+    @property
+    def fresh(self) -> bool:
+        """Alias for :attr:`is_new_game`."""
+        return bool(self._is_new_game)
 
     @property
     def selected_skin(self) -> str:
@@ -305,6 +363,9 @@ class Game:
             refinery=self._engine.refinery.to_dict(),
             contracts=self._engine.contracts.to_dict(),
             shared_memory=dict(getattr(self._engine, "shared_memory", {}) or {}),
+            journal=self._journal.state.to_dict(),
+            records=self._journal.records.to_dict(),
+            tutorial=self._tutorial.to_dict(),
         )
         return savegame.save(path)
 
@@ -339,6 +400,11 @@ class Game:
         restored = ProgressionState.from_dict(savegame.progression, content=content)
         game._progression_state = restored
         game._progression_service.state = restored
+        game._journal.state = JournalState.from_dict(savegame.journal)
+        game._journal.records = Records.from_dict(savegame.records)
+        game._journal.set_tick(int(savegame.tick))
+        game._journal.sync_miners(engine.miners)
+        game._tutorial.state = TutorialState.from_dict(savegame.tutorial)
         try:
             game.select_skin(str(savegame.selected_skin))
         except ValueError:
@@ -351,6 +417,7 @@ class Game:
             game._engine.attempt_counter = int(sum(int(v) for v in attempts.values()))
         except Exception:
             pass
+        game._is_new_game = False
         return game
 
     @classmethod

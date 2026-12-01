@@ -20,6 +20,7 @@ from pydantic import TypeAdapter, ValidationError
 from minesim.core.schemas import (
     Achievement,
     Biome,
+    CodexEntry,
     Config,
     ContentError,
     Example,
@@ -33,6 +34,7 @@ from minesim.core.schemas import (
     Recipe,
     Skin,
     Sprites,
+    TutorialStep,
     Upgrade,
     WorldEventDefinition,
 )
@@ -67,6 +69,8 @@ class Content:
     skins: dict[str, Skin] = field(default_factory=dict)
     examples: dict[str, Example] = field(default_factory=dict)
     features: dict[str, Feature] = field(default_factory=dict)
+    codex: dict[str, CodexEntry] = field(default_factory=dict)
+    tutorial: list[TutorialStep] = field(default_factory=list)
 
     def get_skin(self, skin_id: str) -> Skin:
         """Return the skin with ``skin_id`` or raise ContentError."""
@@ -133,6 +137,15 @@ class Content:
     def achievement(self, achievement_id: str) -> Achievement:
         """Alias for :meth:`get_achievement`."""
         return self.get_achievement(achievement_id)
+
+    def get_codex_entry(self, category: str, entry_id: str) -> CodexEntry | None:
+        """Return the journal flavor entry for ``category``/``entry_id``."""
+        return self.codex.get(f"{category}:{entry_id}")
+
+    def codex_flavor(self, category: str, entry_id: str) -> str:
+        """Return the flavor text for an entry (empty when missing)."""
+        entry = self.get_codex_entry(category, entry_id)
+        return entry.flavor if entry is not None else ""
 
     @property
     def achievement_list(self) -> list[Achievement]:
@@ -876,6 +889,47 @@ def load_content(content_dir: str | Path | None = None) -> Content:
         examples_list = _validate(examples_data, TypeAdapter(list[Example]), "examples.json")
         examples = _index_by_id(examples_list, "examples.json", "example")
 
+    codex: dict[str, CodexEntry] = {}
+    try:
+        codex_data = _read_json(base_path, "codex.json")
+    except ContentError as exc:
+        if "file not found" not in str(exc):
+            raise
+    else:
+        if isinstance(codex_data, dict):
+            codex_data = codex_data.get("codex", codex_data)
+        codex_list = _validate(codex_data, TypeAdapter(list[CodexEntry]), "codex.json")
+        known: dict[str, set[str]] = {
+            "ores": set(ores),
+            "products": set(products),
+            "biomes": set(biomes),
+            "layers": {layer.id for layer in layers.values()},
+            "skins": set(skins),
+            "events": set(events),
+        }
+        for index, entry in enumerate(codex_list):
+            key = f"{entry.category}:{entry.id}"
+            if key in codex:
+                raise ContentError(
+                    f"codex.json: $.{index}: duplicate entry '{entry.category}:{entry.id}'"
+                )
+            if entry.id not in known[entry.category]:
+                raise ContentError(
+                    f"codex.json: $.{index}.id: unknown {entry.category} id '{entry.id}'"
+                )
+            codex[key] = entry
+
+    tutorial: list[TutorialStep] = []
+    try:
+        tutorial_data = _read_json(base_path, "tutorial.json")
+    except ContentError as exc:
+        if "file not found" not in str(exc):
+            raise
+    else:
+        if isinstance(tutorial_data, dict):
+            tutorial_data = tutorial_data.get("tutorial", tutorial_data)
+        tutorial = _validate(tutorial_data, TypeAdapter(list[TutorialStep]), "tutorial.json")
+
     _cross_validate(
         ores,
         biomes,
@@ -927,6 +981,8 @@ def load_content(content_dir: str | Path | None = None) -> Content:
         skins=skins,
         examples=examples,
         features=features,
+        codex=codex,
+        tutorial=tutorial,
     )
 
 

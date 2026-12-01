@@ -298,6 +298,7 @@ class AchievementsPanel(FloatingPanel):
 
         self._views: dict[str, _AchievementsView] = {}
         self._node_items: dict[str, _NodeItem] = {}
+        self.focused_node: str | None = None
 
         self._build_tabs()
         self.refresh()
@@ -443,6 +444,34 @@ class AchievementsPanel(FloatingPanel):
         self._build_tabs()
         self.refresh()
         self._subscribe()
+
+    def focus_node(self, achievement_id: str) -> bool:
+        """Show the tab and center the view on ``achievement_id``.
+
+        Returns True when the node exists. The panel is not shown here;
+        the main window decides that.
+        """
+        achievement_id = str(achievement_id)
+        self.focused_node = achievement_id
+        tab_id = None
+        for node in self._achievements():
+            if str(node.get("id")) == achievement_id:
+                tab_id = str(node.get("tab"))
+                break
+        if tab_id is None or tab_id not in _TAB_ORDER:
+            return False
+        index = _TAB_ORDER.index(tab_id)
+        if 0 <= index < self.tabs.count():
+            self.tabs.setCurrentIndex(index)
+        self.refresh()
+        item = self._node_items.get(achievement_id)
+        view = self._views.get(tab_id)
+        if item is not None and view is not None:
+            try:
+                view.centerOn(item.scenePos().x() + NODE_SIZE / 2.0, item.scenePos().y())
+            except Exception:
+                pass
+        return item is not None
 
     def showEvent(self, event: Any) -> None:  # noqa: N802
         self.refresh()

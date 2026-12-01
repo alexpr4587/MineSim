@@ -365,6 +365,23 @@ class Feature(_ContentModel):
     unlocked_by: str | None = None
 
 
+class CodexEntry(_ContentModel):
+    """A cozy journal flavor line for one discovered entry (codex.json)."""
+
+    category: Literal["ores", "products", "biomes", "layers", "skins", "events"]
+    id: str = Field(min_length=1)
+    flavor: str = Field(min_length=1)
+
+
+class TutorialStep(_ContentModel):
+    """One first-run guide step (tutorial.json)."""
+
+    id: str = Field(min_length=1)
+    text: str = Field(min_length=1)
+    highlight: str = ""
+    advance_on: str = Field(min_length=1)
+
+
 class CounterCriteria(_ContentModel):
     """A counter-based achievement criterion."""
 
@@ -620,6 +637,7 @@ __all__ = [
     "AudioProtections",
     "AudioSfxRecipe",
     "Biome",
+    "CodexEntry",
     "Config",
     "ContentError",
     "CounterCriteria",
@@ -640,5 +658,6 @@ __all__ = [
     "ScriptFeatureCriteria",
     "Skin",
     "Sprites",
+    "TutorialStep",
     "Upgrade",
 ]

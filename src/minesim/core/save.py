@@ -31,7 +31,7 @@ __all__ = [
 
 logger = logging.getLogger(__name__)
 
-CURRENT_VERSION = 13
+CURRENT_VERSION = 14
 SAVE_VERSION = CURRENT_VERSION
 DEFAULT_SKIN = "rusty_bot"
 
@@ -226,6 +226,20 @@ def _migrate_v12_to_v13(data: dict[str, Any]) -> dict[str, Any]:
     return migrated
 
 
+def _migrate_v13_to_v14(data: dict[str, Any]) -> dict[str, Any]:
+    """Add the journal, records and first-run guide in version 14.
+
+    Missing sections mean a save from before the journal existed; they
+    start empty. The guide is not auto-started for loaded games.
+    """
+    migrated = dict(data)
+    migrated.setdefault("journal", {})
+    migrated.setdefault("records", {})
+    migrated.setdefault("tutorial", {})
+    migrated["version"] = 14
+    return migrated
+
+
 MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     1: _migrate_v1_to_v2,
     2: _migrate_v2_to_v3,
@@ -239,6 +253,7 @@ MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     10: _migrate_v10_to_v11,
     11: _migrate_v11_to_v12,
     12: _migrate_v12_to_v13,
+    13: _migrate_v13_to_v14,
 }
 
 
@@ -279,7 +294,7 @@ def migrate(data: Any) -> dict[str, Any]:
 
 
 class SaveGame(BaseModel):
-    """A serialised game state (save file schema, version 13)."""
+    """A serialised game state (save file schema, version 14)."""
 
     model_config = ConfigDict(extra="ignore")
 
@@ -296,6 +311,9 @@ class SaveGame(BaseModel):
     refinery: dict[str, Any] = Field(default_factory=dict)
     contracts: dict[str, Any] = Field(default_factory=dict)
     shared_memory: dict[str, Any] = Field(default_factory=dict)
+    journal: dict[str, Any] = Field(default_factory=dict)
+    records: dict[str, Any] = Field(default_factory=dict)
+    tutorial: dict[str, Any] = Field(default_factory=dict)
 
     @classmethod
     def migrate(cls, data: Any) -> dict[str, Any]:

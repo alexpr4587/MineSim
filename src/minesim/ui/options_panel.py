@@ -39,7 +39,7 @@ class OptionsPanel(FloatingPanel):
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         audio = kwargs.pop("audio", None) or kwargs.pop("manager", None)
         settings = kwargs.pop("settings", None)
-        kwargs.pop("game", None)
+        game = kwargs.pop("game", None)
         title = kwargs.pop("title", "Options")
         parent = kwargs.pop("parent", None)
         for arg in args:
@@ -49,6 +49,8 @@ class OptionsPanel(FloatingPanel):
             kwargs["parent"] = parent
         kwargs.setdefault("default_size", (460, 660))
         super().__init__(title=title, **kwargs)
+        self.game = game
+        self.reset_tutorial_callback: Any = None
         self.audio = audio
         self.manager = audio
         self.settings = settings or getattr(audio, "settings", None) or AudioSettings.load()
@@ -61,6 +63,7 @@ class OptionsPanel(FloatingPanel):
         self._build_audio_section()
         self._build_visual_section()
         self._build_cozy_section()
+        self._build_gameplay_section()
         self.sync_controls()
 
     # -- extension point ------------------------------------------------------
@@ -367,6 +370,37 @@ class OptionsPanel(FloatingPanel):
             pass
 
     # -- synchronisation ------------------------------------------------------
+
+    def _build_gameplay_section(self) -> None:
+        layout = self.add_section("Gameplay")
+        self.reset_tutorial_button = QPushButton("Reset tutorial", self.content_widget)
+        self.reset_tutorial_button.setObjectName("options_reset_tutorial")
+        self.reset_tutorial_button.setToolTip("Show the first-run guide again from the start")
+        self.reset_tutorial_button.clicked.connect(self._on_reset_tutorial)
+        layout.addWidget(self.reset_tutorial_button)
+        hint = QLabel("Replays the short guide that teaches the basics.", self.content_widget)
+        hint.setStyleSheet(f"color: {TEXT_DIM};")
+        hint.setWordWrap(True)
+        layout.addWidget(hint)
+
+    def set_reset_tutorial_callback(self, callback: Any) -> None:
+        """Set the callable invoked after the tutorial is reset."""
+        self.reset_tutorial_callback = callback
+
+    def _on_reset_tutorial(self) -> None:
+        game = getattr(self, "game", None)
+        if game is not None:
+            tutorial = getattr(game, "tutorial", None)
+            if tutorial is not None:
+                try:
+                    tutorial.reset()
+                except Exception:
+                    pass
+        if callable(self.reset_tutorial_callback):
+            try:
+                self.reset_tutorial_callback()
+            except Exception:
+                pass
 
     def set_audio(self, audio: Any, settings: Any = None) -> None:
         """Attach or replace the audio manager after construction."""

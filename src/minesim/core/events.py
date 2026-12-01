@@ -11,6 +11,7 @@ __all__ = [
     "ApiCalled",
     "ContractDelivered",
     "Charged",
+    "CodexDiscovered",
     "ContractExpired",
     "ContractGenerated",
     "DockQueued",
@@ -36,9 +37,11 @@ __all__ = [
     "ScriptStarted",
     "Sold",
     "StockSold",
+    "RecordBroken",
     "TemperatureChanged",
     "TickAdvanced",
     "TileRegenerated",
+    "TutorialCompleted",
     "Unloaded",
     "UpgradeBought",
     "WorldEventEnded",
@@ -306,6 +309,27 @@ class AchievementUnlocked:
     """An achievement was unlocked."""
 
     id: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class CodexDiscovered:
+    """A journal entry was discovered for the first time."""
+
+    category: str = ""
+    id: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class RecordBroken:
+    """A personal record was beaten."""
+
+    name: str = ""
+    value: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class TutorialCompleted:
+    """The first-run guide was finished (or dismissed)."""
 
 
 @dataclass(frozen=True, slots=True)

@@ -820,6 +820,13 @@
     "counters": {
       "attempts:any": 5,
       "attempts:stone": 5,
+      "codex:ores": 1,
+      "codex:products": 0,
+      "codex:biomes": 1,
+      "codex:layers": 0,
+      "codex:skins": 1,
+      "codex:events": 0,
+      "codex_entries": 3,
       "biome:quarry": 1,
       "biomes_visited": 1,
       "dock_units": 4,
