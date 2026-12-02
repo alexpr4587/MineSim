@@ -294,7 +294,14 @@ class ScriptStarted:
 
 @dataclass(frozen=True, slots=True)
 class ScriptFinished:
-    """A player script finished normally."""
+    """A player script finished normally (or was stopped)."""
+
+    miner_id: int = 0
+    ticks: int = 0
+    money: int = 0
+    ore: int = 0
+    achievements: int = 0
+    stopped: bool = False
 
 
 @dataclass(frozen=True, slots=True)

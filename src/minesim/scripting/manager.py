@@ -243,6 +243,25 @@ class ScriptManager:
         host = self._hosts.get(int(miner_id))
         return list(host.console_lines) if host is not None else []
 
+    def running_line(self, miner_id: int) -> tuple[str, int | None] | None:
+        """Return ``(file, line)`` of the last API call of ``miner_id``."""
+        host = self._hosts.get(int(miner_id))
+        if host is None or not host.is_running:
+            return None
+        return str(host.running_file or host.filename), host.running_line
+
+    def running_lines(self) -> dict[int, tuple[str, int | None]]:
+        """Return the current running line of every running script."""
+        result: dict[int, tuple[str, int | None]] = {}
+        for miner_id, host in sorted(self._hosts.items()):
+            if not host.is_running:
+                continue
+            result[int(miner_id)] = (
+                str(host.running_file or host.filename),
+                host.running_line,
+            )
+        return result
+
     def decorate_miners(self, entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """Add manager-known state/script data to ``miners()`` entries."""
         states = self.states()

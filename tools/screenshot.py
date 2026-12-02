@@ -428,6 +428,25 @@ def _setup_miners(window: MainWindow, game: Game, count: int, app: QApplication)
             editor_panel.resize(636, 320)
         except Exception:
             pass
+        if scripts_dir is not None:
+            try:
+                editor_panel.add_file(Path(scripts_dir) / "worker.py")
+                worker_index = editor_panel.tab_index("worker.py")
+                if worker_index >= 0:
+                    editor_panel.tabs.setCurrentIndex(worker_index)
+            except Exception:
+                pass
+        try:
+            editor_panel.refresh_running_lines()
+        except Exception:
+            pass
+        # Freeze the pulse so repeated screenshots are byte-identical.
+        for editor in getattr(editor_panel, "editors", {}).values():
+            if getattr(editor, "running_line", None) is not None:
+                try:
+                    editor.set_running_line(editor.running_line, editor.running_miners, False)
+                except Exception:
+                    pass
     window.show_miners()
     try:
         window.miners_panel.move(8, 44)

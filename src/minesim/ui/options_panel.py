@@ -58,6 +58,7 @@ class OptionsPanel(FloatingPanel):
         self.cozy_settings = CozySettings.load()
         self.effects: Any = None
         self.cozy: Any = None
+        self.running_line_callback: Any = None
         self.sections: dict[str, QWidget] = {}
         self._syncing = False
         self._build_audio_section()
@@ -147,6 +148,13 @@ class OptionsPanel(FloatingPanel):
         self.reduce_motion_checkbox.setObjectName("options_reduce_motion_checkbox")
         self.reduce_motion_checkbox.toggled.connect(self._on_reduce_motion)
         layout.addWidget(self.reduce_motion_checkbox)
+        self.running_line_checkbox = QCheckBox("Show running line", self.content_widget)
+        self.running_line_checkbox.setObjectName("options_running_line_checkbox")
+        self.running_line_checkbox.setToolTip(
+            "Highlight the line the script is executing and the miners running it"
+        )
+        self.running_line_checkbox.toggled.connect(self._on_running_line)
+        layout.addWidget(self.running_line_checkbox)
         density_row = QHBoxLayout()
         density_label = QLabel("Effect density", self.content_widget)
         density_label.setMinimumWidth(110)
@@ -301,6 +309,18 @@ class OptionsPanel(FloatingPanel):
         self.effect_settings.reduce_motion = bool(enabled)
         self._apply_effects()
 
+    def _on_running_line(self, enabled: bool) -> None:
+        if self._syncing:
+            return
+        self.effect_settings.show_running_line = bool(enabled)
+        self._apply_effects()
+        callback = self.running_line_callback
+        if callable(callback):
+            try:
+                callback(bool(enabled))
+            except Exception:
+                pass
+
     def _on_density(self, index: int) -> None:
         if self._syncing:
             return
@@ -429,6 +449,15 @@ class OptionsPanel(FloatingPanel):
             self.effect_settings = settings.clamped()
         self.sync_controls()
 
+    def set_running_line_callback(self, callback: Any) -> None:
+        """Set the callable that toggles the editor's running-line marker."""
+        self.running_line_callback = callback
+        if callable(callback):
+            try:
+                callback(bool(self.effect_settings.show_running_line))
+            except Exception:
+                pass
+
     def sync_controls(self) -> None:
         """Copy the current settings into every widget without feedback."""
         self._syncing = True
@@ -451,6 +480,7 @@ class OptionsPanel(FloatingPanel):
             self.floating_checkbox.setChecked(bool(effects.floating_numbers))
             self.shake_checkbox.setChecked(bool(effects.camera_shake))
             self.reduce_motion_checkbox.setChecked(bool(effects.reduce_motion))
+            self.running_line_checkbox.setChecked(bool(effects.show_running_line))
             index = self.density_combo.findData(effects.density)
             if index >= 0:
                 self.density_combo.setCurrentIndex(index)

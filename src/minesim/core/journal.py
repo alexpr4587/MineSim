@@ -37,6 +37,7 @@ __all__ = [
     "RecordValue",
     "Records",
     "income_series",
+    "rolling_income",
 ]
 
 CATEGORIES: tuple[str, ...] = ("ores", "products", "biomes", "layers", "skins", "events")
@@ -111,6 +112,34 @@ def income_series(
     return result
 
 
+def rolling_income(
+    history: Any,
+    now_tick: int,
+    tick_hz: int,
+    minutes: int = 1,
+) -> int:
+    """Return the income per minute over the last ``minutes`` of game time.
+
+    Unlike :func:`income_series` this is a true rolling window: sales
+    older than the window are dropped and the total is averaged over the
+    window length, so the value is always money per minute.
+    """
+    minutes = max(1, int(minutes))
+    tick_hz = max(1, int(tick_hz))
+    now_tick = int(now_tick)
+    window = minutes * tick_hz * 60
+    start = now_tick - window
+    total = 0
+    for entry in history or ():
+        try:
+            tick, money = int(entry[0]), int(entry[1])
+        except (TypeError, ValueError, IndexError):
+            continue
+        if start < tick <= now_tick:
+            total += money
+    return int(total / minutes)
+
+
 @dataclass(slots=True)
 class Records:
     """Lifetime totals and personal bests shown in the Records tab."""
@@ -140,6 +169,10 @@ class Records:
     def income_per_minute(self, now_tick: int, tick_hz: int, minutes: int = 60) -> list[int]:
         """Return the income sparkline series for the last hour."""
         return income_series(self.income, now_tick, tick_hz, minutes)
+
+    def rolling_income(self, now_tick: int, tick_hz: int, minutes: int = 1) -> int:
+        """Return the rolling income per minute over the last ``minutes``."""
+        return rolling_income(self.income, now_tick, tick_hz, minutes)
 
     def to_dict(self) -> dict[str, Any]:
         return {

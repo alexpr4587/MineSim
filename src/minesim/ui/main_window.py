@@ -271,8 +271,9 @@ class MainWindow(QMainWindow):
         self.journal_panel.hide()
         self.wardrobe_panel.skin_selected.connect(lambda _skin: self.world_view.update())
 
-        # Toasts for achievement unlocks.
+        # Toasts for achievement unlocks and script run summaries.
         self.toast_manager = ToastManager(self, game)
+        self._subscribe_script_summaries()
 
         # Next-goals HUD widget (bottom left) and the first-run guide.
         self.goals_widget = GoalsWidget(game, parent=self)
@@ -297,6 +298,7 @@ class MainWindow(QMainWindow):
         self.audio_bridge = None
         self.options_panel = OptionsPanel(game=game, audio=audio, parent=self)
         self.options_panel.set_reset_tutorial_callback(self._reset_tutorial)
+        self.options_panel.set_running_line_callback(self.editor_panel.set_show_running_line)
         self.options_panel.hide()
         self.floating_panels["options"] = self.options_panel
 
@@ -359,6 +361,33 @@ class MainWindow(QMainWindow):
             "hud": self.hud,
         }
         return targets.get(str(name))
+
+    def _subscribe_script_summaries(self) -> None:
+        bus = _get(self.game, "events") or _get(self.game, "event_bus")
+        if bus is None or not hasattr(bus, "subscribe"):
+            return
+        try:
+            from minesim.core.events import ScriptFinished
+
+            bus.subscribe(ScriptFinished, self._on_script_summary)
+        except Exception:
+            pass
+
+    def _on_script_summary(self, event: Any) -> None:
+        ticks = int(_get(event, "ticks", 0) or 0)
+        money = int(_get(event, "money", 0) or 0)
+        ore = int(_get(event, "ore", 0) or 0)
+        achievements = int(_get(event, "achievements", 0) or 0)
+        stopped = bool(_get(event, "stopped", False))
+        verb = "Stopped after" if stopped else "Finished in"
+        money_text = f"+${money:,}" if money >= 0 else f"-${abs(money):,}"
+        achievement_text = f"{achievements} achievement" + ("" if achievements == 1 else "s")
+        title = f"{verb} {ticks:,} ticks"
+        message = f"{money_text}, {ore} ore, {achievement_text}"
+        try:
+            self.toast_manager.show_message(title, message)
+        except Exception:
+            pass
 
     def _layout_overlays(self) -> None:
         """Keep the goals widget pinned to the bottom left."""
@@ -953,6 +982,7 @@ class MainWindow(QMainWindow):
         self.tutorial_overlay.set_game(game)
         self.options_panel.game = game
         self.toast_manager.set_game(game)
+        self._subscribe_script_summaries()
         self.api_panel.set_game(game)
         if self.audio_bridge is not None:
             try:

@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from PySide6.QtCore import QRegularExpression, Qt, Signal
+from PySide6.QtCore import QRegularExpression, Qt, QTimer, Signal
 from PySide6.QtGui import (
     QColor,
     QFont,
@@ -26,6 +26,7 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QPlainTextEdit, QTextEdit, QWidget
 
 from minesim.ui.theme import (
+    ACCENT,
     ERROR,
     FONT_FAMILY,
     FONT_SIZE,
@@ -38,6 +39,7 @@ from minesim.ui.theme import (
     SYNTAX_NUMBER,
     SYNTAX_STRING,
     TEXT_DIM,
+    miner_badge_color,
 )
 
 __all__ = [
@@ -329,6 +331,14 @@ class LineNumberArea(QWidget):
                 painter.drawText(
                     0, top, width, height, Qt.AlignmentFlag.AlignRight, str(number + 1)
                 )
+                running_line = self.editor.running_line
+                if running_line is not None and number + 1 == running_line:
+                    badges = self.editor.running_miners
+                    painter.setPen(Qt.PenStyle.NoPen)
+                    for offset, miner_id in enumerate(badges):
+                        painter.setBrush(QColor(miner_badge_color(int(miner_id))))
+                        badge_y = top + max(1, (height - 6) // 2)
+                        painter.drawEllipse(width - 8 - offset * 9, badge_y, 6, 6)
                 block = block.next()
                 number += 1
                 top += height
@@ -355,6 +365,13 @@ class CodeEditor(QPlainTextEdit):
         self.content = content
         self.error_line: int | None = None
         self._error_line_for_selections: int | None = None
+        self.running_line: int | None = None
+        self.running_miners: list[int] = []
+        self._running_pulsing = False
+        self._pulse_on = False
+        self._pulse_timer = QTimer(self)
+        self._pulse_timer.setInterval(90)
+        self._pulse_timer.timeout.connect(self._advance_pulse)
         font = QFont(FONT_FAMILY)
         font.setPointSize(FONT_SIZE)
         self.setFont(font)
@@ -375,6 +392,7 @@ class CodeEditor(QPlainTextEdit):
         """Return the width of the line number area for the block count."""
         digits = max(1, len(str(max(1, self.blockCount()))))
         width = 3 + self.fontMetrics().horizontalAdvance("9" * digits)
+        width += 9 * len(getattr(self, "running_miners", ()))
         return max(24, width)
 
     def lineNumberAreaWidth(self) -> int:  # noqa: N802
@@ -416,6 +434,21 @@ class CodeEditor(QPlainTextEdit):
             line_selection.format = fmt
             line_selection.format.setProperty(QTextCharFormat.Property.UserProperty, 0)
             selections.append(line_selection)
+        running_line = self.running_line
+        if running_line is not None and 1 <= running_line <= self.blockCount():
+            block = self.document().findBlockByNumber(running_line - 1)
+            if block.isValid():
+                running_cursor = QTextCursor(self.document())
+                running_cursor.setPosition(block.position())
+                running_cursor.select(QTextCursor.SelectionType.BlockUnderCursor)
+                running_selection = QTextEdit.ExtraSelection()
+                running_selection.cursor = running_cursor
+                fmt = QTextCharFormat()
+                color = QColor(ACCENT)
+                color.setAlpha(90 if self._pulse_on else 45)
+                fmt.setBackground(color)
+                running_selection.format = fmt
+                selections.append(running_selection)
         error_line = self._error_line_for_selections
         if error_line is not None and 1 <= error_line <= self.blockCount():
             block = self.document().findBlockByNumber(error_line - 1)
@@ -471,6 +504,47 @@ class CodeEditor(QPlainTextEdit):
     def clear_error(self) -> None:
         """Alias for :meth:`clear_error_line`."""
         self.clear_error_line()
+
+    def set_running_line(
+        self,
+        line_number: int | None,
+        miner_ids: Any = None,
+        pulsing: bool = False,
+    ) -> None:
+        """Highlight the line a running script is executing.
+
+        ``miner_ids`` are drawn as small coloured badges in the gutter;
+        ``pulsing`` gently animates the highlight while a long command
+        is still executing.
+        """
+        new_line = int(line_number) if line_number is not None else None
+        new_miners = sorted({int(miner_id) for miner_id in (miner_ids or ())})
+        changed = new_line != self.running_line or new_miners != self.running_miners
+        self.running_line = new_line
+        if new_miners != self.running_miners:
+            self.running_miners = new_miners
+            self._update_line_number_viewport()
+        self._running_pulsing = bool(pulsing) and new_line is not None
+        if self._running_pulsing and self.running_miners:
+            if not self._pulse_timer.isActive():
+                self._pulse_timer.start()
+        else:
+            self._pulse_timer.stop()
+            self._pulse_on = False
+        if changed or not self._running_pulsing:
+            self._update_current_line_highlight()
+        self.line_number_area.update()
+
+    def clear_running_line(self) -> None:
+        """Remove the running-line highlight and its gutter badges."""
+        self.set_running_line(None, (), False)
+
+    def _advance_pulse(self) -> None:
+        if self.running_line is None:
+            self._pulse_timer.stop()
+            return
+        self._pulse_on = not self._pulse_on
+        self._update_current_line_highlight()
 
     def goto_line(self, line_number: int, column: int = 0) -> None:
         """Move the cursor to ``line_number`` (1-based)."""

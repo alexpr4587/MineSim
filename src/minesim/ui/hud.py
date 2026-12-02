@@ -8,7 +8,9 @@ from PySide6.QtCore import QEvent, Qt, QTimer
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QProgressBar, QPushButton, QWidget
 
+from minesim.core.journal import income_series, rolling_income
 from minesim.ui.fx.pulses import HudPulse
+from minesim.ui.sparkline import Sparkline
 from minesim.ui.theme import (
     ACCENT,
     ERROR,
@@ -121,6 +123,12 @@ class HUD(QWidget):
         self.layer_label.setObjectName("hud_layer")
         self.events_label = QLabel("", self)
         self.events_label.setStyleSheet(f"color: {TEXT_DIM};")
+        self.income_label = QLabel("Income $0/min", self)
+        self.income_label.setObjectName("hud_income_label")
+        self.income_label.setToolTip("Income per minute over the last game minute")
+        self.income_sparkline = Sparkline(self, height=18)
+        self.income_sparkline.setFixedWidth(72)
+        self.income_sparkline.setToolTip("Income per minute, last ten minutes")
         for label in (
             self.money_label,
             self.inventory_label,
@@ -130,6 +138,7 @@ class HUD(QWidget):
             self.warehouse_label,
             self.dock_label,
             self.miners_label,
+            self.income_label,
             self.tick_label,
             self.position_label,
             self.layer_label,
@@ -141,6 +150,8 @@ class HUD(QWidget):
                 layout.addWidget(self.energy_bar)
             elif label is self.temperature_label:
                 layout.addWidget(self.temperature_bar)
+            elif label is self.income_label:
+                layout.addWidget(self.income_sparkline)
         layout.addStretch(1)
         self.speed_buttons: dict[int, QPushButton] = {}
         self.buttons: list[QPushButton] = []
@@ -557,6 +568,7 @@ class HUD(QWidget):
         self.position_label.setText(f"Pos: ({int(position[0])}, {int(position[1])})")
         self.layer_label.setText(self._layer_text(miner))
         self.events_label.setText(self._event_ticker(int(tick)))
+        self._refresh_income(int(tick))
         if self.game_loop is not None:
             speed = _get(self.game_loop, "speed")
             if speed is not None and int(speed) != self.speed:
@@ -564,6 +576,26 @@ class HUD(QWidget):
                 self.paused = self.speed == 0
                 self._sync_buttons()
         self.sync_speaker()
+
+    def _tick_hz(self) -> int:
+        content = _get(self.game, "content")
+        config = _get(content, "config")
+        return max(1, int(_get(config, "tick_hz", 10) or 10))
+
+    def _income_history(self) -> list[Any]:
+        records = _get(self.game, "records")
+        if records is None:
+            records = _get(_get(self.game, "journal"), "records")
+        history = _get(records, "income", [])
+        return list(history) if isinstance(history, (list, tuple)) else []
+
+    def _refresh_income(self, tick: int) -> None:
+        tick_hz = self._tick_hz()
+        history = self._income_history()
+        per_minute = rolling_income(history, tick, tick_hz, minutes=1)
+        self.income_label.setText(f"Income ${int(per_minute)}/min")
+        series = income_series(history, tick, tick_hz, minutes=10)
+        self.income_sparkline.set_series(series)
 
     def _dock_text(self, engine: Any, tick: int) -> str:
         getter = _get(engine, "dock_status")

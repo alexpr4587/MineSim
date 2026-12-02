@@ -373,6 +373,13 @@ class EditorPanel(FloatingPanel):
         self.editor: CodeEditor | None = None
         self.code_editor: CodeEditor | None = None
         self.current_editor: CodeEditor | None = None
+        self.show_running_line: bool = True
+        try:
+            from minesim.ui.fx.settings import EffectSettings
+
+            self.show_running_line = bool(EffectSettings.load().show_running_line)
+        except Exception:
+            self.show_running_line = True
 
         body = QVBoxLayout()
         body.setContentsMargins(0, 0, 0, 0)
@@ -582,7 +589,7 @@ class EditorPanel(FloatingPanel):
             from minesim.core.events import ScriptFailed, ScriptFinished, ScriptStarted
 
             bus.subscribe(ScriptStarted, lambda _e: self._on_script_started())
-            bus.subscribe(ScriptFinished, lambda _e: self._on_script_stopped("Finished"))
+            bus.subscribe(ScriptFinished, self._on_script_finished_event)
             bus.subscribe(
                 ScriptFailed,
                 lambda _e: self._on_script_failed(_e),
@@ -597,6 +604,10 @@ class EditorPanel(FloatingPanel):
     def _on_script_stopped(self, label: str) -> None:
         self._sync_state(label)
         self._refresh_tab_indicators()
+
+    def _on_script_finished_event(self, event: Any) -> None:
+        label = "Stopped" if bool(_get(event, "stopped", False)) else "Finished"
+        self._on_script_stopped(label)
 
     # -- settings / file actions -------------------------------------------------
 
@@ -747,6 +758,52 @@ class EditorPanel(FloatingPanel):
         except Exception:
             pass
         self._update_miner_label()
+        self._refresh_running_lines()
+
+    def _running_files(self) -> dict[str, dict[str, Any]]:
+        """Return running line info keyed by script file name."""
+        hosts: list[tuple[int, Any]] = []
+        manager = self.manager
+        if manager is not None:
+            for miner_id, host in sorted((getattr(manager, "hosts", {}) or {}).items()):
+                hosts.append((int(miner_id), host))
+        elif self.host is not None:
+            hosts.append((int(_get(self.host, "miner_id", 0) or 0), self.host))
+        result: dict[str, dict[str, Any]] = {}
+        for miner_id, host in hosts:
+            if not bool(_get(host, "is_running", False)):
+                continue
+            filename = Path(str(_get(host, "running_file", "") or "")).name
+            if not filename:
+                filename = Path(str(_get(host, "filename", "") or "")).name
+            if not filename:
+                continue
+            entry = result.setdefault(filename, {"line": None, "miners": [], "pulsing": False})
+            line = _get(host, "running_line", None)
+            if isinstance(line, int) and entry["line"] is None:
+                entry["line"] = line
+            entry["miners"].append(miner_id)
+            if bool(_get(host, "is_blocked", False)):
+                entry["pulsing"] = True
+        return result
+
+    def _refresh_running_lines(self) -> None:
+        running = self._running_files() if self.show_running_line else {}
+        for name, editor in list(self._editors.items()):
+            info = running.get(name)
+            if info is None:
+                editor.clear_running_line()
+                continue
+            editor.set_running_line(
+                info.get("line"),
+                info.get("miners", ()),
+                bool(info.get("pulsing", False)),
+            )
+
+    def set_show_running_line(self, value: bool) -> None:
+        """Enable or disable the running-line highlight."""
+        self.show_running_line = bool(value)
+        self._refresh_running_lines()
 
     def refresh_tab_indicators(self) -> None:
         """Public alias for :meth:`_refresh_tab_indicators`."""

@@ -17,7 +17,13 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from minesim.ui.theme import CONSOLE_ERR, CONSOLE_INFO, CONSOLE_OUT, FONT_FAMILY
+from minesim.ui.theme import (
+    CONSOLE_ERR,
+    CONSOLE_INFO,
+    CONSOLE_OUT,
+    FONT_FAMILY,
+    miner_badge_color,
+)
 
 __all__ = ["ConsolePanel", "LogPanel"]
 
@@ -89,6 +95,7 @@ class ConsolePanel(QWidget):
             self.formats[kind] = fmt
         self._lines: list[dict[str, Any]] = []
         self._block_line_numbers: list[int | None] = []
+        self._prefix_lengths: list[int] = []
         self.lines: list[dict[str, Any]] = self._lines
 
         layout = QVBoxLayout(self)
@@ -154,8 +161,11 @@ class ConsolePanel(QWidget):
                 continue
             selection = QTextEdit.ExtraSelection()
             cursor = QTextCursor(doc)
-            cursor.setPosition(block.position())
-            cursor.select(QTextCursor.SelectionType.BlockUnderCursor)
+            prefix_length = self._prefix_lengths[index] if index < len(self._prefix_lengths) else 0
+            cursor.setPosition(block.position() + prefix_length)
+            cursor.movePosition(
+                QTextCursor.MoveOperation.EndOfBlock, QTextCursor.MoveMode.KeepAnchor
+            )
             selection.cursor = cursor
             fmt = QTextCharFormat()
             fmt.setForeground(self.formats[line["kind"]].foreground())
@@ -187,6 +197,7 @@ class ConsolePanel(QWidget):
         """Append one line (or a HostEvent) to the console."""
         line_kind = kind
         line_text = text
+        event = None
         if hasattr(text, "kind") or hasattr(text, "text"):
             event = text
             line_kind = getattr(event, "kind", None) or getattr(event, "type", None) or kind
@@ -201,6 +212,14 @@ class ConsolePanel(QWidget):
             line_kind = kwargs["type"]
         normalised = _kind_of(line_kind)
         raw = "" if line_text is None else str(line_text)
+        prefix = ""
+        prefix_format: QTextCharFormat | None = None
+        if event is not None and hasattr(event, "miner_id"):
+            miner_id = int(getattr(event, "miner_id", 0) or 0)
+            tick = int(getattr(event, "tick", 0) or 0)
+            prefix = f"[M{miner_id} {tick}] "
+            prefix_format = QTextCharFormat()
+            prefix_format.setForeground(QColor(miner_badge_color(miner_id)))
         # Multi-line payloads (e.g. a traceback) become one console line each.
         parts = raw.split("\n")
         for index, part in enumerate(parts):
@@ -213,10 +232,20 @@ class ConsolePanel(QWidget):
                     line_number = int(text.line_number)
                 except Exception:
                     pass
-            self._lines.append({"text": part, "kind": normalised, "line_number": line_number})
+            self._lines.append(
+                {
+                    "text": prefix + part,
+                    "kind": normalised,
+                    "line_number": line_number,
+                    "prefix_length": len(prefix),
+                }
+            )
             self._block_line_numbers.append(line_number)
+            self._prefix_lengths.append(len(prefix))
             cursor = self.text_edit.textCursor()
             cursor.movePosition(QTextCursor.MoveOperation.End)
+            if prefix and prefix_format is not None:
+                cursor.insertText(prefix, prefix_format)
             cursor.insertText(part, self.formats[normalised])
             cursor.insertText("\n")
             self.text_edit.setTextCursor(cursor)
@@ -340,6 +369,7 @@ class ConsolePanel(QWidget):
         self.text_edit.clear()
         self._lines.clear()
         self._block_line_numbers.clear()
+        self._prefix_lengths.clear()
         self.lines = self._lines
         self.text_edit.setExtraSelections([])
 

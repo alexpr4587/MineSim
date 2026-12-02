@@ -10,6 +10,8 @@ from __future__ import annotations
 import builtins as _builtins
 import importlib
 import json
+import os
+import sys
 import traceback
 import types
 from pathlib import Path
@@ -415,6 +417,36 @@ def _convert_result(name: str, result: Any) -> Any:
     return result
 
 
+_RUNNER_DIR = Path(__file__).resolve().parent
+_RUNNER_DIR_STR = os.fspath(_RUNNER_DIR)
+_RUNNER_PREFIX = _RUNNER_DIR_STR + os.sep
+
+
+def _find_player_location(filename: str, scripts_dir: Any = None) -> tuple[str | None, int | None]:
+    """Return the player file name and line of the closest player frame.
+
+    The call stack is walked from this helper outwards; runner frames
+    (the proxies and ``minerlib``) are skipped, so the first remaining
+    frame is the player's code. Imported user modules are reported by
+    their own file name, which callers use to highlight only open tabs.
+    The walk starts above the two known runner frames to stay cheap.
+    """
+    try:
+        frame = sys._getframe(3)
+    except ValueError:  # pragma: no cover - only for direct test calls
+        frame = sys._getframe(1)
+    raw = frame.f_code.co_filename
+    if raw and raw[0] != "<":
+        return raw[raw.rfind(os.sep) + 1 :], frame.f_lineno
+    frame = frame.f_back
+    while frame is not None:
+        raw = frame.f_code.co_filename
+        if raw and raw[0] != "<" and not raw.startswith(_RUNNER_PREFIX):
+            return raw[raw.rfind(os.sep) + 1 :], frame.f_lineno
+        frame = frame.f_back
+    return None, None
+
+
 def _format_error(exc: BaseException, filename: str) -> dict[str, Any]:
     """Build the error dict reported to the host.
 
@@ -513,15 +545,28 @@ def run(
     def call_api(name: str, args: tuple[Any, ...], kwargs: dict[str, Any]) -> Any:
         request_id[0] += 1
         current = request_id[0]
-        send_message(
-            {
-                "kind": "api",
-                "id": current,
-                "name": name,
-                "args": list(args),
-                "kwargs": dict(kwargs),
-            }
-        )
+        try:
+            frame = sys._getframe(2)
+            player_file = frame.f_code.co_filename
+            player_line = frame.f_lineno
+            if player_file and player_file[0] != "<":
+                player_file = player_file[player_file.rfind(os.sep) + 1 :]
+            else:
+                player_file, player_line = _find_player_location(filename, scripts_path)
+        except ValueError:  # pragma: no cover - defensive
+            player_file, player_line = _find_player_location(filename, scripts_path)
+        message: dict[str, Any] = {
+            "kind": "api",
+            "id": current,
+            "name": name,
+            "args": list(args),
+            "kwargs": dict(kwargs),
+        }
+        if player_file is not None:
+            message["file"] = player_file
+        if player_line is not None:
+            message["line"] = player_line
+        send_message(message)
         while True:
             reply = _recv(conn)
             if not isinstance(reply, dict):

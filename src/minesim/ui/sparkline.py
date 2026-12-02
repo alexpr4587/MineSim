@@ -29,7 +29,7 @@ class Sparkline(QWidget):
         self._series: list[float] = []
         self._color = QColor(ACCENT)
         if height is not None:
-            self.setFixedHeight(max(40, int(height)))
+            self.setFixedHeight(max(12, int(height)))
         self.setObjectName("sparkline")
 
     @property
@@ -54,7 +54,7 @@ class Sparkline(QWidget):
         self.update()
 
     def sizeHint(self) -> QSize:  # noqa: N802
-        return QSize(240, max(40, self.minimumHeight()))
+        return QSize(240, max(12, self.minimumHeight()))
 
     def paintEvent(self, event: Any) -> None:  # noqa: N802, ARG002
         painter = QPainter(self)

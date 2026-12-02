@@ -165,6 +165,8 @@ class HostEvent:
     error_type: str = ""
     line_number: int | None = None
     miner_id: int = 0
+    tick: int = 0
+    file: str = ""
 
     def __post_init__(self) -> None:
         if self.message and not self.text:
@@ -698,6 +700,10 @@ class ScriptHost:
         self.defines_function: bool = False
         self.features: frozenset[str] = frozenset()
         self.last_error: dict[str, Any] | None = None
+        self.running_file: str = ""
+        self.running_line: int | None = None
+        self.last_summary: dict[str, int] | None = None
+        self._run_start: dict[str, int] = {}
         self._functions: list[dict[str, Any]] = _spec_entries(
             content, "functions", _DEFAULT_FUNCTIONS
         )
@@ -764,6 +770,89 @@ class ScriptHost:
     def error(self) -> dict[str, Any] | None:
         """Alias for :attr:`last_error`."""
         return self.last_error
+
+    @property
+    def current_file(self) -> str:
+        """The player file of the most recent API call."""
+        return self.running_file
+
+    @property
+    def current_line(self) -> int | None:
+        """The player line of the most recent API call."""
+        return self.running_line
+
+    @property
+    def current_tick(self) -> int:
+        """The engine tick, when an engine is attached."""
+        return int(getattr(self.engine, "tick", 0) or 0)
+
+    # -- run statistics ---------------------------------------------------
+
+    def _stats_snapshot(self) -> dict[str, int]:
+        """Capture money, mined ore, achievements and tick for a summary."""
+        engine = self.engine
+        stats = None
+        for attr in ("player_stats", "stats"):
+            stats = getattr(engine, attr, None) if engine is not None else None
+            if stats is not None:
+                break
+        if stats is None:
+            miner = self._acting_miner()
+            stats = getattr(miner, "player_stats", None)
+        money = int(getattr(stats, "money", 0) or 0)
+        miner_stats = getattr(stats, "stats", None)
+        total_mined = int(getattr(miner_stats, "total_mined", 0) or 0)
+        achievement_count = 0
+        for source in (self.progression_view, getattr(engine, "progression_view", None)):
+            if source is None:
+                continue
+            completed = getattr(source, "completed", None)
+            if completed is None:
+                completed = getattr(getattr(source, "state", None), "completed", None)
+            if isinstance(completed, dict):
+                achievement_count = len(completed)
+                break
+            if isinstance(completed, (set, list, tuple)):
+                achievement_count = len(completed)
+                break
+        return {
+            "tick": self.current_tick,
+            "money": money,
+            "ore": total_mined,
+            "achievements": achievement_count,
+        }
+
+    def _begin_summary(self) -> None:
+        self._run_start = self._stats_snapshot()
+        self.last_summary = None
+
+    def _finish_summary(self, stopped: bool) -> dict[str, int]:
+        start = self._run_start or self._stats_snapshot()
+        end = self._stats_snapshot()
+        summary = {
+            "ticks": max(0, end["tick"] - start["tick"]),
+            "money": end["money"] - start["money"],
+            "ore": max(0, end["ore"] - start["ore"]),
+            "achievements": max(0, end["achievements"] - start["achievements"]),
+            "stopped": 1 if stopped else 0,
+        }
+        self.last_summary = summary
+        self._run_start = {}
+        return summary
+
+    def summary_text(self, summary: dict[str, int] | None = None) -> str:
+        """Return the console/toast sentence for a run summary."""
+        summary = summary if summary is not None else (self.last_summary or {})
+        ticks = int(summary.get("ticks", 0) or 0)
+        money = int(summary.get("money", 0) or 0)
+        ore = int(summary.get("ore", 0) or 0)
+        achievements = int(summary.get("achievements", 0) or 0)
+        stopped = bool(summary.get("stopped", 0))
+        verb = "Stopped after" if stopped else "Finished in"
+        money_text = f"+${money:,}" if money >= 0 else f"-${abs(money):,}"
+        ore_text = f"{ore} ore"
+        achievement_text = f"{achievements} achievement" + ("" if achievements == 1 else "s")
+        return f"{verb} {ticks:,} ticks: {money_text}, {ore_text}, {achievement_text}"
 
     def _max_lines(self) -> int:
         if self._cached_max_lines is None:
@@ -929,13 +1018,21 @@ class ScriptHost:
         self._zero_streak = 0
         self._console.clear()
         self.last_error = None
+        self.running_file = ""
+        self.running_line = None
+        self.last_summary = None
         self._state = ScriptState.RUNNING
         self._last_activity = time.monotonic()
         self._run_id += 1
+        self._begin_summary()
         self._publish(ScriptStarted(defines_function=self.defines_function, features=self.features))
 
     def stop(self) -> None:
         """Terminate the child process (always works) and mark STOPPED."""
+        was_running = self._state is ScriptState.RUNNING
+        summary: dict[str, int] | None = None
+        if was_running:
+            summary = self._finish_summary(stopped=True)
         process = self._process
         if process is not None:
             try:
@@ -966,6 +1063,27 @@ class ScriptHost:
             self._state = ScriptState.STOPPED
         elif self._state is ScriptState.IDLE:
             self._state = ScriptState.STOPPED
+        self.running_file = ""
+        self.running_line = None
+        if summary is not None:
+            self._add_console(
+                HostEvent(
+                    kind="info",
+                    text=self.summary_text(summary),
+                    tick=self.current_tick,
+                    file=self.filename,
+                )
+            )
+            self._publish(
+                ScriptFinished(
+                    miner_id=self.miner_id,
+                    ticks=int(summary.get("ticks", 0)),
+                    money=int(summary.get("money", 0)),
+                    ore=int(summary.get("ore", 0)),
+                    achievements=int(summary.get("achievements", 0)),
+                    stopped=True,
+                )
+            )
 
     # -- pipe helpers -----------------------------------------------------
 
@@ -1433,6 +1551,12 @@ class ScriptHost:
         name = str(message.get("name") or "")
         args = message.get("args") or []
         kwargs = message.get("kwargs") or {}
+        message_file = message.get("file")
+        if message_file:
+            self.running_file = Path(str(message_file)).name
+        message_line = message.get("line")
+        if isinstance(message_line, int):
+            self.running_line = int(message_line)
         if not isinstance(args, list):
             self._reply_error(request_id, "TypeError", f"{name}() arguments must be a list")
             return
@@ -1754,16 +1878,41 @@ class ScriptHost:
                 text=text,
                 error_type=str(error.get("type") or ""),
                 line_number=error.get("line") if isinstance(error.get("line"), int) else None,
+                tick=self.current_tick,
+                file=self.filename,
             ),
             out,
         )
         self._state = ScriptState.FAILED
+        self.running_file = ""
+        self.running_line = None
         self._publish(ScriptFailed(error_type=str(error.get("type") or "")))
         self._pending = None
 
     def _succeed(self, out: list[HostEvent]) -> None:
+        summary = self._finish_summary(stopped=False)
         self._state = ScriptState.FINISHED
-        self._publish(ScriptFinished())
+        self.running_file = ""
+        self.running_line = None
+        self._add_console(
+            HostEvent(
+                kind="info",
+                text=self.summary_text(summary),
+                tick=self.current_tick,
+                file=self.filename,
+            ),
+            out,
+        )
+        self._publish(
+            ScriptFinished(
+                miner_id=self.miner_id,
+                ticks=int(summary.get("ticks", 0)),
+                money=int(summary.get("money", 0)),
+                ore=int(summary.get("ore", 0)),
+                achievements=int(summary.get("achievements", 0)),
+                stopped=False,
+            )
+        )
         self._pending = None
 
     def _trigger_watchdog(self, out: list[HostEvent] | None = None) -> bool:
@@ -1786,8 +1935,19 @@ class ScriptHost:
                 "line": None,
                 "traceback_text": text,
             }
-            self._add_console(HostEvent(kind="err", text=text, error_type="TimeoutError"), out)
+            self._add_console(
+                HostEvent(
+                    kind="err",
+                    text=text,
+                    error_type="TimeoutError",
+                    tick=self.current_tick,
+                    file=self.filename,
+                ),
+                out,
+            )
             self._state = ScriptState.FAILED
+            self.running_file = ""
+            self.running_line = None
             self._publish(ScriptFailed(error_type="TimeoutError"))
             self._pending = None
         self.stop()
@@ -1850,7 +2010,15 @@ class ScriptHost:
                 if stream not in ("out", "err", "info"):
                     stream = "out"
                 text = str(message.get("text") or "")
-                self._add_console(HostEvent(kind=stream, text=text), out)
+                self._add_console(
+                    HostEvent(
+                        kind=stream,
+                        text=text,
+                        tick=self.current_tick,
+                        file=self.running_file or self.filename,
+                    ),
+                    out,
+                )
             elif kind == "error":
                 error = message.get("error") or {}
                 if isinstance(error, dict):
@@ -1899,9 +2067,18 @@ class ScriptHost:
                         "traceback_text": text,
                     }
                     self._add_console(
-                        HostEvent(kind="err", text=text, error_type="RuntimeError"), out
+                        HostEvent(
+                            kind="err",
+                            text=text,
+                            error_type="RuntimeError",
+                            tick=self.current_tick,
+                            file=self.filename,
+                        ),
+                        out,
                     )
                     self._state = ScriptState.FAILED
+                    self.running_file = ""
+                    self.running_line = None
                     self._publish(ScriptFailed(error_type="RuntimeError"))
         return out
 
