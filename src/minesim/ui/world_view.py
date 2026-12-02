@@ -174,6 +174,9 @@ class WorldView(QWidget):
         self.follow_miner: bool = True
         self.follow_selected: bool = True
         self.selected_miner_id: int = 0
+        self.cinematic: bool = False
+        self._cinematic_base_tile_px: int | None = None
+        self._cinematic_frames: int = 0
         self.viewed_layer: int = self._miner_layer(self.miner)
         self._fade_alpha: float = 0.0
         self.show_grid: bool = False
@@ -914,10 +917,46 @@ class WorldView(QWidget):
                 target_x, target_y = self._miner_center(miner)
             else:
                 target_x, target_y = self._visual_x, self._visual_y
-            self.camera_x = target_x
-            self.camera_y = target_y
+            if self.cinematic:
+                self._cinematic_frames += 1
+                self.camera_x += (target_x - self.camera_x) * 0.06
+                self.camera_y += (target_y - self.camera_y) * 0.06
+                if abs(target_x - self.camera_x) < 0.002:
+                    self.camera_x = target_x
+                if abs(target_y - self.camera_y) < 0.002:
+                    self.camera_y = target_y
+                self._breathe_zoom()
+            else:
+                self.camera_x = target_x
+                self.camera_y = target_y
         self.effects.advance(1.0 / 60.0)
         self.update()
+
+    def set_cinematic(self, enabled: bool) -> None:
+        """Enable the slow showcase camera (with a tiny zoom breath)."""
+        self.cinematic = bool(enabled)
+        if self.cinematic:
+            self._cinematic_base_tile_px = int(self.tile_px)
+            self._cinematic_frames = 0
+        elif self._cinematic_base_tile_px is not None:
+            self.set_tile_px(self._cinematic_base_tile_px)
+            self._cinematic_base_tile_px = None
+
+    def _breathe_zoom(self) -> None:
+        if self._cinematic_base_tile_px is None:
+            return
+        settings = getattr(self.effects, "settings", None)
+        reduce_motion = bool(getattr(settings, "reduce_motion", False))
+        if reduce_motion:
+            if self.tile_px != self._cinematic_base_tile_px:
+                self.set_tile_px(self._cinematic_base_tile_px)
+            return
+        # A very small, slow breath: one extra pixel for half of an
+        # eight-second cycle. Quantising keeps the chunk cache warm.
+        phase = math.sin((self._cinematic_frames / 240.0) * 2.0 * math.pi)
+        wanted = self._cinematic_base_tile_px + (1 if phase > 0.0 else 0)
+        if wanted != self.tile_px:
+            self.set_tile_px(wanted)
 
     def _update_recenter_visibility(self) -> None:
         self.recenter_button.setVisible(not self.follow_miner)

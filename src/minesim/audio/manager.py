@@ -4,13 +4,41 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any
 
 from minesim.audio.backend import AudioBackend
 from minesim.audio.settings import AudioSettings
 from minesim.core.schemas import AudioProtections
 
-__all__ = ["AudioManager"]
+__all__ = ["AudioManager", "PlayedSfx"]
+
+
+@dataclass(slots=True, frozen=True)
+class PlayedSfx:
+    """One sound effect that passed the manager's limits."""
+
+    sound_id: str
+    time: float
+    volume: float
+    gain: float
+    pan: float
+    pitch_steps: int
+
+    @property
+    def timestamp(self) -> float:
+        """Alias for :attr:`time`."""
+        return self.time
+
+    @property
+    def sound(self) -> str:
+        """Alias for :attr:`sound_id`."""
+        return self.sound_id
+
+    @property
+    def pitch(self) -> int:
+        """Alias for :attr:`pitch_steps`."""
+        return self.pitch_steps
 
 
 class AudioManager:
@@ -45,7 +73,20 @@ class AudioManager:
         self._paused = False
         self._mood: str | None = None
         self._ambience: str | None = None
+        self.sfx_log: list[PlayedSfx] = []
+        self.played_sfx = self.sfx_log
         self._apply_volumes()
+
+    @property
+    def played(self) -> list[PlayedSfx]:
+        """The sound effects played so far, with timestamps."""
+        return self.sfx_log
+
+    def clear_log(self) -> None:
+        """Forget the logged sound effects (used before a recording)."""
+        self.sfx_log.clear()
+
+    reset_log = clear_log
 
     @property
     def available(self) -> bool:
@@ -142,6 +183,16 @@ class AudioManager:
         )
         self._last_played[sound_id] = now
         self._voices.append(now + self._voice_duration(sound_id))
+        self.sfx_log.append(
+            PlayedSfx(
+                sound_id=str(sound_id),
+                time=float(now),
+                volume=float(volume),
+                gain=float(gain),
+                pan=max(-1.0, min(1.0, float(pan))),
+                pitch_steps=steps,
+            )
+        )
         return True
 
     def set_paused(self, paused: bool) -> None:

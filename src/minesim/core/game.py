@@ -347,9 +347,9 @@ class Game:
         """Alias for :meth:`new`."""
         return cls.new(seed, content, **kwargs)
 
-    def save(self, path: str | Path | None = None) -> Path:
-        """Save this game to ``path`` (default save path) and return the path."""
-        savegame = SaveGame(
+    def to_savegame(self) -> SaveGame:
+        """Return the current state as a :class:`SaveGame` snapshot."""
+        return SaveGame(
             version=CURRENT_VERSION,
             seed=self.seed,
             tick=self.tick,
@@ -367,14 +367,21 @@ class Game:
             records=self._journal.records.to_dict(),
             tutorial=self._tutorial.to_dict(),
         )
-        return savegame.save(path)
+
+    def save(self, path: str | Path | None = None) -> Path:
+        """Save this game to ``path`` (default save path) and return the path."""
+        return self.to_savegame().save(path)
 
     @classmethod
     def load(cls, path: str | Path | None = None, content: Any = None, **kwargs: Any) -> Game:
         """Load a game from ``path`` (default save path)."""
         if content is None and "content" in kwargs:
             content = kwargs.pop("content")
-        savegame = SaveGame.load(path)
+        return cls.from_savegame(SaveGame.load(path), content)
+
+    @classmethod
+    def from_savegame(cls, savegame: SaveGame, content: Any = None) -> Game:
+        """Build a game from an in-memory :class:`SaveGame` snapshot."""
         if content is None:
             content = load_content()
         game = cls.new(savegame.seed, content)
@@ -429,6 +436,11 @@ class Game:
     def from_save(cls, path: str | Path | None = None, content: Any = None) -> Game:
         """Alias for :meth:`load`."""
         return cls.load(path, content)
+
+    @classmethod
+    def load_savegame(cls, savegame: SaveGame, content: Any = None) -> Game:
+        """Alias for :meth:`from_savegame`."""
+        return cls.from_savegame(savegame, content)
 
     def submit(self, command: Any, miner_id: int = 0) -> Any:
         """Submit ``command`` to ``miner_id`` and return its ticket."""

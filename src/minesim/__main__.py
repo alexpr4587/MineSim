@@ -176,6 +176,9 @@ def main() -> None:
     parser.add_argument("--selftest", action="store_true")
     parser.add_argument("--selftest-ui", action="store_true")
     parser.add_argument("--selftest-audio", action="store_true")
+    parser.add_argument("--seed", type=int, default=None, help="world seed for a new game")
+    parser.add_argument("--replay", type=Path, default=None, help="play a .msreplay file")
+    parser.add_argument("--ticks", type=int, default=None, help="limit a replay to this many ticks")
     args = parser.parse_args()
     if args.selftest:
         try:
@@ -206,7 +209,7 @@ def main() -> None:
         return
     from minesim.ui.app import run
 
-    run()
+    run(seed=args.seed, replay=args.replay, ticks=args.ticks)
 
 
 if __name__ == "__main__":

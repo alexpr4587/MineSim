@@ -11,11 +11,17 @@ logger = logging.getLogger(__name__)
 __all__ = ["load_game_or_new", "main", "run"]
 
 
-def load_game_or_new(path: str | Path | None = None) -> Any:
-    """Load the autosave at ``path`` if it exists, else start a new game."""
+def load_game_or_new(path: str | Path | None = None, seed: int | None = None) -> Any:
+    """Load the autosave at ``path``, or start a new game.
+
+    When ``seed`` is given the autosave is ignored and a fresh world with
+    that seed is created.
+    """
     from minesim.core.game import Game
     from minesim.core.save import SaveError, default_save_path
 
+    if seed is not None:
+        return Game.new(int(seed))
     target = Path(path) if path is not None else default_save_path()
     if target.is_file():
         try:
@@ -75,7 +81,11 @@ def _setup_audio(window: Any) -> None:
         logger.warning("Could not start audio", exc_info=True)
 
 
-def main() -> int:
+def main(
+    seed: int | None = None,
+    replay: str | Path | None = None,
+    ticks: int | None = None,
+) -> int:
     """Start the UI and return the exit code."""
     from PySide6.QtWidgets import QApplication
 
@@ -92,16 +102,32 @@ def main() -> int:
     app.setOrganizationName("MineSim")
     app.setApplicationName("MineSim")
     apply_theme(app)
-    game = load_game_or_new()
-    window = MainWindow(game)
+    player = None
+    if replay is not None:
+        from minesim.scripting.replay import ReplayPlayer
+
+        player = ReplayPlayer(replay)
+        window = MainWindow(
+            player.game,
+            manager=player.manager,
+            scripts_dir=player.scripts_dir,
+        )
+    else:
+        window = MainWindow(load_game_or_new(seed=seed))
     _setup_audio(window)
     window.show()
+    if player is not None:
+        window.start_replay(player, ticks=ticks)
     return app.exec()
 
 
-def run() -> int:
+def run(
+    seed: int | None = None,
+    replay: str | Path | None = None,
+    ticks: int | None = None,
+) -> int:
     """Alias for :func:`main` (entry point used by ``__main__``)."""
-    return main()
+    return main(seed=seed, replay=replay, ticks=ticks)
 
 
 if __name__ == "__main__":

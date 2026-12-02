@@ -2,19 +2,28 @@
 
 from __future__ import annotations
 
+import secrets
+import time
 from pathlib import Path
 from typing import Any
 
 from PySide6.QtCore import Qt, QTimer, QUrl
 from PySide6.QtGui import QDesktopServices, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
+    QApplication,
+    QDialog,
+    QDialogButtonBox,
     QFileDialog,
+    QHBoxLayout,
+    QInputDialog,
+    QLabel,
     QLineEdit,
     QMainWindow,
     QMenu,
     QMenuBar,
     QMessageBox,
     QPlainTextEdit,
+    QPushButton,
     QTextEdit,
     QVBoxLayout,
     QWidget,
@@ -40,13 +49,39 @@ from minesim.ui.links import (
 from minesim.ui.market_panel import MarketPanel
 from minesim.ui.miners_panel import MinersPanel
 from minesim.ui.options_panel import OptionsPanel
+from minesim.ui.theme import (
+    ACCENT,
+    FONT_FAMILY,
+    HUD_BACKGROUND,
+    TEXT,
+)
 from minesim.ui.toasts import ToastManager
 from minesim.ui.tutorial_overlay import TutorialOverlay
 from minesim.ui.upgrades_panel import UpgradesPanel
 from minesim.ui.wardrobe_panel import WardrobePanel
 from minesim.ui.world_view import WorldView
 
-__all__ = ["MainWindow"]
+__all__ = ["MainWindow", "NewGameDialog", "SHOWCASE_PRESETS", "default_pictures_dir"]
+
+SHOWCASE_PRESETS: dict[str, tuple[int, int]] = {
+    "portrait": (1080, 1920),
+    "vertical": (1080, 1920),
+    "9:16": (1080, 1920),
+    "landscape": (1920, 1080),
+    "wide": (1920, 1080),
+    "16:9": (1920, 1080),
+}
+
+
+def default_pictures_dir() -> Path:
+    """Return the user's Pictures folder (platformdirs, with a fallback)."""
+    try:
+        from platformdirs import user_pictures_dir
+
+        return Path(user_pictures_dir("MineSim"))
+    except Exception:
+        return Path.home() / "Pictures" / "MineSim"
+
 
 _SINGLE_KEYS = {
     Qt.Key.Key_T,
@@ -77,6 +112,51 @@ def _get(obj: Any, name: str, default: Any = None) -> Any:
     if isinstance(obj, dict):
         return obj.get(name, default)
     return getattr(obj, name, default)
+
+
+class NewGameDialog(QDialog):
+    """Ask for a world seed, with a random and a copy button."""
+
+    def __init__(self, parent: QWidget | None = None, seed: int = 0) -> None:
+        super().__init__(parent)
+        self.setWindowTitle("New game")
+        layout = QVBoxLayout(self)
+        layout.addWidget(QLabel("World seed:", self))
+        row = QHBoxLayout()
+        self.seed_edit = QLineEdit(str(int(seed)), self)
+        self.seed_edit.setObjectName("new_game_seed")
+        row.addWidget(self.seed_edit, 1)
+        self.random_button = QPushButton("Random", self)
+        self.random_button.setToolTip("Pick a random world seed")
+        self.random_button.clicked.connect(self.randomize)
+        row.addWidget(self.random_button)
+        self.copy_button = QPushButton("Copy", self)
+        self.copy_button.setToolTip("Copy the seed to the clipboard")
+        self.copy_button.clicked.connect(self.copy_seed)
+        row.addWidget(self.copy_button)
+        layout.addLayout(row)
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel,
+            parent=self,
+        )
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+
+    def randomize(self) -> None:
+        """Put a fresh random seed in the field."""
+        self.seed_edit.setText(str(secrets.randbits(63)))
+
+    def copy_seed(self) -> None:
+        """Copy the current seed to the clipboard."""
+        QApplication.clipboard().setText(self.seed_edit.text())
+
+    def seed(self) -> int | None:
+        """Return the entered seed, or None when it is invalid."""
+        try:
+            return int(self.seed_edit.text().strip())
+        except (TypeError, ValueError):
+            return None
 
 
 class MainWindow(QMainWindow):
@@ -121,6 +201,12 @@ class MainWindow(QMainWindow):
         super().__init__(parent)
         self.game = game
         self.setWindowTitle("MineSim")
+        self.showcase_mode: bool = False
+        self.photo_mode: bool = False
+        self.replay_player: Any = None
+        self.screenshot_dir: Path | None = None
+        self._screenshot_index: int = 0
+        self._showcase_restore: dict[str, bool] = {}
         self.world_view = WorldView(game)
         self.hud = HUD(game, world_view=self.world_view)
         self.scripts_dir: Path = (
@@ -170,6 +256,16 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.world_view, 1)
         self.setCentralWidget(container)
         self.resize(1024, 768)
+        self.replay_banner = QLabel("Replay", self.world_view)
+        self.replay_banner.setObjectName("replay_banner")
+        self.replay_banner.setStyleSheet(
+            f"background: {HUD_BACKGROUND}; color: {TEXT};"
+            f"border: 1px solid {ACCENT}; padding: 4px 12px;"
+            f"font-family: {FONT_FAMILY}; font-size: 13px;"
+        )
+        self.replay_banner.adjustSize()
+        self.replay_banner.move(12, 12)
+        self.replay_banner.hide()
 
         if editor_panel_arg is not None:
             self.editor_panel = editor_panel_arg
@@ -776,7 +872,7 @@ class MainWindow(QMainWindow):
     def _build_menu_bar(self) -> None:
         menu_bar = QMenuBar(self)
         file_menu = QMenu("&File", self)
-        new_action = file_menu.addAction("&New game")
+        new_action = file_menu.addAction("&New game…")
         new_action.setShortcut(QKeySequence("Ctrl+N"))
         new_action.triggered.connect(self._new_game)
         load_action = file_menu.addAction("&Load…")
@@ -785,6 +881,9 @@ class MainWindow(QMainWindow):
         save_action = file_menu.addAction("&Save")
         save_action.setShortcut(QKeySequence("Ctrl+S"))
         save_action.triggered.connect(self._save_game)
+        export_replay_action = file_menu.addAction("&Export replay…")
+        export_replay_action.setShortcut(QKeySequence("Ctrl+Shift+R"))
+        export_replay_action.triggered.connect(self._export_replay)
         file_menu.addSeparator()
         quit_action = file_menu.addAction("&Quit")
         quit_action.setShortcut(QKeySequence("Ctrl+Q"))
@@ -868,6 +967,32 @@ class MainWindow(QMainWindow):
         self._terrain_action.setToolTip("Toggle lit 2.5D terrain (H when world focused)")
         self._terrain_action.toggled.connect(self._on_terrain_lighting_toggled)
         self.world_view.terrain_lighting_changed.connect(self._sync_terrain_action)
+        view_menu.addSeparator()
+        self._showcase_action = view_menu.addAction("&Showcase mode")
+        self._showcase_action.setCheckable(True)
+        self._showcase_action.setShortcut(QKeySequence("F9"))
+        self._showcase_action.setToolTip("Hide the UI for screenshots and clips (F9)")
+        self._showcase_action.triggered.connect(self.toggle_showcase)
+        self._photo_action = view_menu.addAction("&Photo mode")
+        self._photo_action.setCheckable(True)
+        self._photo_action.setShortcut(QKeySequence("P"))
+        self._photo_action.setToolTip("Pause and free the camera (showcase mode)")
+        self._photo_action.triggered.connect(self.toggle_photo_mode)
+        preset_menu = view_menu.addMenu("Showcase &preset")
+        for label, key in (
+            ("Portrait 9:16 (1080x1920)", "portrait"),
+            ("Widescreen 16:9 (1920x1080)", "landscape"),
+        ):
+            preset_action = preset_menu.addAction(label)
+            preset_action.triggered.connect(
+                lambda _checked=False, preset=key: self.set_showcase_preset(preset)
+            )
+        self._screenshot_action = view_menu.addAction("&Save screenshot")
+        self._screenshot_action.setShortcut(QKeySequence("F12"))
+        self._screenshot_action.triggered.connect(lambda: self.save_screenshot())
+        self._screenshot_clean_action = view_menu.addAction("Save screenshot (&no UI)")
+        self._screenshot_clean_action.setShortcut(QKeySequence("Ctrl+F12"))
+        self._screenshot_clean_action.triggered.connect(lambda: self.save_screenshot(hide_ui=True))
         menu_bar.addMenu(view_menu)
         self._view_menu = view_menu
         self._build_help_menu(menu_bar)
@@ -956,12 +1081,340 @@ class MainWindow(QMainWindow):
         except Exception as exc:
             self._notify(f"Load failed: {exc}")
 
-    def _new_game(self) -> None:
+    def _new_game(self, seed: Any = None, *, ask: bool = True) -> None:
+        """Start a new game, asking for a seed unless one is given."""
+        if isinstance(seed, bool):
+            seed = None
+        if seed is None and ask:
+            dialog = NewGameDialog(self, self.game.seed)
+            if dialog.exec() != QDialog.DialogCode.Accepted:
+                return
+            seed = dialog.seed()
+            if seed is None:
+                self._notify("The seed must be a whole number")
+                return
         try:
-            self._switch_game(Game.new())
-            self._notify("New game started")
+            self._switch_game(Game.new(int(seed) if seed is not None else None))
+            self._notify(f"New game started (seed {self.game.seed})")
         except Exception as exc:
             self._notify(f"New game failed: {exc}")
+
+    def new_game(self, seed: int | None = None) -> None:
+        """Public alias for :meth:`_new_game` (no dialog when ``seed`` is given)."""
+        self._new_game(seed, ask=seed is None)
+
+    def _export_replay(
+        self,
+        duration: int | None = None,
+        path: str | Path | None = None,
+    ) -> Path | None:
+        """Write a replay of the next ``duration`` seconds from the current state."""
+        from minesim.core.replay import Replay, ReplayAssignment
+
+        if duration is None:
+            seconds, accepted = QInputDialog.getInt(
+                self,
+                "Export replay",
+                "Duration (seconds):",
+                20,
+                1,
+                3600,
+                1,
+            )
+            if not accepted:
+                return None
+            duration = int(seconds)
+        scripts: dict[str, str] = {}
+        try:
+            for script_path in sorted(self.scripts_dir.glob("*.py")):
+                try:
+                    scripts[script_path.name] = script_path.read_text(encoding="utf-8")
+                except OSError:
+                    continue
+        except OSError:
+            pass
+        assignments: list[ReplayAssignment] = []
+        manager = self.manager
+        if manager is not None:
+            for miner_id, host in sorted(manager.hosts.items()):
+                if not getattr(host, "is_running", False) or not getattr(host, "source", ""):
+                    continue
+                name = Path(str(getattr(host, "filename", "") or f"miner_{miner_id}.py")).name
+                if not name.endswith(".py"):
+                    name = f"{name or 'miner'}_{miner_id}.py"
+                scripts.setdefault(name, str(host.source))
+                assignments.append(
+                    ReplayAssignment(miner_id=int(miner_id), script=name, start_tick=0)
+                )
+        target = Path(path) if path is not None else self._default_replay_path()
+        try:
+            replay = Replay.from_game(
+                self.game,
+                seconds=float(duration),
+                scripts=scripts,
+                assignments=assignments,
+            )
+            target = replay.write(target)
+        except Exception as exc:
+            self._notify(f"Replay export failed: {exc}")
+            return None
+        self._notify(f"Replay exported to {target}")
+        return target
+
+    export_replay = _export_replay
+
+    def _default_replay_path(self) -> Path:
+        folder = default_save_path().parent / "replays"
+        return folder / f"replay_{self.game.seed}_{self.game.tick}.msreplay"
+
+    # -- showcase / screenshots ----------------------------------------------
+
+    def toggle_showcase(self, enabled: bool | None = None) -> bool:
+        """Show or hide the showcase view (F9); return the new state."""
+        if isinstance(enabled, bool) and enabled == self.showcase_mode:
+            self._sync_showcase_action()
+            return self.showcase_mode
+        target = not self.showcase_mode if enabled is None else bool(enabled)
+        if target:
+            self._enter_showcase()
+        else:
+            self._leave_showcase()
+        self._sync_showcase_action()
+        return self.showcase_mode
+
+    def _showcase_widgets(self) -> list[tuple[str, QWidget]]:
+        widgets: list[tuple[str, QWidget]] = [
+            ("hud", self.hud),
+            ("editor", self.editor_panel),
+            ("goals", self.goals_widget),
+            ("tutorial", self.tutorial_overlay),
+        ]
+        seen = {id(widget) for _, widget in widgets}
+        for name, panel in self.floating_panels.items():
+            if panel is None or id(panel) in seen:
+                continue
+            widgets.append((name, panel))
+            seen.add(id(panel))
+        return widgets
+
+    def _enter_showcase(self) -> None:
+        self.showcase_mode = True
+        self._showcase_restore = {}
+        for name, widget in self._showcase_widgets():
+            try:
+                self._showcase_restore[name] = not bool(widget.isHidden())
+                widget.hide()
+            except Exception:
+                pass
+        try:
+            self.menuBar().hide()
+        except Exception:
+            pass
+        try:
+            self.world_view.recenter_button.hide()
+        except Exception:
+            pass
+        tutorial = getattr(self, "tutorial_overlay", None)
+        if tutorial is not None:
+            try:
+                tutorial._sync_timer.stop()
+                tutorial._pulse_timer.stop()
+                tutorial.hide_step()
+            except Exception:
+                pass
+        goals_timer = getattr(self, "_goals_timer", None)
+        if goals_timer is not None:
+            try:
+                goals_timer.stop()
+            except Exception:
+                pass
+        self.world_view.follow_miner = True
+        reduce_motion = bool(getattr(self.world_view.effects.settings, "reduce_motion", False))
+        self.world_view.set_cinematic(not reduce_motion)
+        self.world_view.setFocus()
+        self._layout_overlays()
+
+    def _leave_showcase(self) -> None:
+        self.showcase_mode = False
+        self.photo_mode = False
+        self._photo_action.setChecked(False)
+        try:
+            self.menuBar().show()
+        except Exception:
+            pass
+        for name, widget in self._showcase_widgets():
+            try:
+                if self._showcase_restore.get(name):
+                    widget.show()
+                else:
+                    widget.hide()
+            except Exception:
+                pass
+        tutorial = getattr(self, "tutorial_overlay", None)
+        if tutorial is not None:
+            try:
+                tutorial._sync_timer.start()
+                tutorial.sync()
+            except Exception:
+                pass
+        goals_timer = getattr(self, "_goals_timer", None)
+        if goals_timer is not None:
+            try:
+                goals_timer.start()
+            except Exception:
+                pass
+        self.world_view.set_cinematic(False)
+        self.world_view.follow_miner = True
+        self.world_view.setFocus()
+        self._layout_overlays()
+
+    def _sync_showcase_action(self) -> None:
+        action = getattr(self, "_showcase_action", None)
+        if action is not None:
+            action.setChecked(bool(self.showcase_mode))
+        action = getattr(self, "_photo_action", None)
+        if action is not None:
+            action.setChecked(bool(self.photo_mode))
+
+    def set_showcase_preset(self, preset: str) -> tuple[int, int]:
+        """Resize the window to a named showcase preset."""
+        key = str(preset or "").strip().lower()
+        size = SHOWCASE_PRESETS.get(key)
+        if size is None:
+            raise ValueError(f"unknown showcase preset: {preset!r}")
+        self.resize(int(size[0]), int(size[1]))
+        if not self.showcase_mode:
+            self.toggle_showcase(True)
+        return size
+
+    def toggle_photo_mode(self, enabled: bool | None = None) -> bool:
+        """Pause and free the camera (photo mode); requires showcase mode."""
+        target = not self.photo_mode if enabled is None else bool(enabled)
+        if target and not self.showcase_mode:
+            self.toggle_showcase(True)
+        self.photo_mode = target
+        if target:
+            self.world_view.follow_miner = False
+            self.world_view.follow_selected = False
+            self.game_loop.set_speed(0)
+        else:
+            self.world_view.follow_miner = True
+            self.world_view.follow_selected = True
+            if int(getattr(self.game_loop, "speed", 0) or 0) == 0:
+                self.game_loop.set_speed(1)
+        self._sync_showcase_action()
+        return self.photo_mode
+
+    def screenshot_path(self) -> Path:
+        """Return the next screenshot path in the Pictures folder."""
+        folder = self.screenshot_dir or default_pictures_dir()
+        folder = Path(folder)
+        folder.mkdir(parents=True, exist_ok=True)
+        stamp = time.strftime("%Y%m%d_%H%M%S")
+        self._screenshot_index += 1
+        return folder / f"minesim_{stamp}_{self._screenshot_index:03d}.png"
+
+    def save_screenshot(self, hide_ui: bool = False, path: str | Path | None = None) -> Path | None:
+        """Grab the window and save a PNG; optionally hide the UI first."""
+        target = Path(path) if path is not None else self.screenshot_path()
+        restore_showcase = self.showcase_mode
+        try:
+            if hide_ui and not self.showcase_mode:
+                self._enter_showcase()
+            QApplication.processEvents()
+            pixmap = self.grab()
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if not pixmap.save(str(target), "PNG"):
+                raise OSError(f"could not save screenshot to {target}")
+        except Exception as exc:
+            self._notify(f"Screenshot failed: {exc}")
+            return None
+        finally:
+            if hide_ui and not restore_showcase and self.showcase_mode:
+                self._leave_showcase()
+                self._sync_showcase_action()
+        self._notify(f"Screenshot saved to {target}")
+        manager = getattr(self, "toast_manager", None)
+        if manager is not None:
+            try:
+                manager.show_message("Screenshot saved", str(target))
+            except Exception:
+                pass
+        return target
+
+    capture_screenshot = save_screenshot
+
+    # -- replay playback --------------------------------------------------------
+
+    def start_replay(self, player: Any, ticks: int | None = None) -> None:
+        """Show ``player``'s game and play it in lockstep with a Replay banner."""
+        self.replay_player = player
+        self.game_loop.stop()
+        self._switch_game(player.game)
+        self.game_loop.stop()
+        if self.manager is not None:
+            try:
+                self.manager.set_game(player.game)
+            except Exception:
+                pass
+        self.manager = player.manager
+        self.script_manager = player.manager
+        self.game_loop.set_manager(player.manager)
+        try:
+            self.editor_panel.set_manager(player.manager)
+        except Exception:
+            pass
+        self._set_replay_read_only(True)
+        self.replay_banner.setText("Replay")
+        self.replay_banner.adjustSize()
+        self.replay_banner.move(12, 12)
+        self.replay_banner.show()
+        self.replay_banner.raise_()
+        self._replay_tick_hz = int(getattr(player.replay, "tick_hz", 10) or 10)
+        self._replay_ticks_left = int(
+            player.remaining if ticks is None else min(int(ticks), player.remaining)
+        )
+        self._replay_accumulator = 0.0
+        self._replay_timer = QTimer(self)
+        self._replay_timer.setInterval(16)
+        self._replay_timer.timeout.connect(self._replay_frame)
+        self._replay_timer.start()
+
+    def _replay_frame(self) -> None:
+        player = self.replay_player
+        if player is None:
+            return
+        self._replay_accumulator += (1.0 / 60.0) * self._replay_tick_hz
+        ticks = int(self._replay_accumulator)
+        self._replay_accumulator -= ticks
+        if ticks > 0:
+            played = player.advance(ticks)
+            self._replay_ticks_left -= played
+        self.hud.refresh()
+        self.world_view.update()
+        if player.done or self._replay_ticks_left <= 0:
+            self._replay_timer.stop()
+            self.replay_banner.hide()
+
+    def _set_replay_read_only(self, read_only: bool) -> None:
+        editor = getattr(self.editor_panel, "code_editor", None)
+        if editor is None:
+            editor = getattr(self.editor_panel, "editor", None)
+        if editor is not None:
+            try:
+                editor.setReadOnly(bool(read_only))
+            except Exception:
+                pass
+        for name in ("run_button", "stop_button"):
+            button = getattr(self.editor_panel, name, None)
+            if button is not None:
+                try:
+                    button.setEnabled(not read_only)
+                except Exception:
+                    pass
+        self._replay_read_only = bool(read_only)
+
+    # -- switching games -------------------------------------------------------
 
     def _switch_game(self, game: Game) -> None:
         """Replace the active game and re-bind panels/toasts."""
@@ -1227,6 +1680,18 @@ class MainWindow(QMainWindow):
             return
         if key == Qt.Key.Key_F10:
             self._open_file_menu()
+            event.accept()
+            return
+        if key == Qt.Key.Key_F9:
+            self.toggle_showcase()
+            event.accept()
+            return
+        if key == Qt.Key.Key_F12:
+            self.save_screenshot(hide_ui=bool(modifiers & ctrl))
+            event.accept()
+            return
+        if key == Qt.Key.Key_P and self.showcase_mode:
+            self.toggle_photo_mode()
             event.accept()
             return
         if self.game_loop.handle_key(key):

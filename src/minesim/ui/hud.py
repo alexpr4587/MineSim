@@ -487,6 +487,9 @@ class HUD(QWidget):
         game = self.game
         if game is None:
             return
+        seed = _get(game, "seed")
+        if seed is not None:
+            self.setToolTip(f"World seed: {seed}")
         miner = _get(game, "miner")
         money = _get(miner, "money", 0) or 0
         used = _get(miner, "inventory_size")
