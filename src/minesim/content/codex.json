@@ -27,6 +27,10 @@
   {"category": "skins", "id": "steel_walker", "flavor": "Brushed steel and a bright visor. Built for long, tidy shifts."},
   {"category": "skins", "id": "golden_hauler", "flavor": "Ridiculous, shiny and secretly everyone's favourite. It hauls in style."},
   {"category": "skins", "id": "ruby_runner", "flavor": "A fast red racer with a rose-gold smile. It never sits still long."},
+  {"category": "skins", "id": "lantern_bot", "flavor": "A warm amber lamp on legs. It makes even the deepest tunnel feel like a porch at dusk."},
+  {"category": "skins", "id": "moss_bot", "flavor": "Soft green plates, as if the robot stopped to grow a little garden on its shoulders."},
+  {"category": "skins", "id": "night_owl", "flavor": "Deep blue with a gold visor. It is always the first one up for the night shift."},
+  {"category": "skins", "id": "golden_hour", "flavor": "Peach and rose plating that carries the last warm light of the day underground."},
   {"category": "events", "id": "rich_vein", "flavor": "A glittering pocket of luck. The mountain is feeling generous today."},
   {"category": "events", "id": "slow_zone", "flavor": "Soft loose gravel that slows every step. Take a breath and enjoy the view."},
   {"category": "events", "id": "market_news", "flavor": "The traders are whispering again. Somewhere, a price is about to move."}

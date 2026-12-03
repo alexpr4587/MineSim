@@ -1,6 +1,6 @@
 # MineSim Achievement Guide
 
-Every achievement belongs to one of ten tabs: Code, Mining, Business, Trading, Industry, Fleet, Explorer, Data, Engineering and Depths. An achievement becomes available once its parent is completed. Completing it grants the rewards and unlocks listed below.
+Every achievement belongs to one of eleven tabs: Code, Mining, Business, Trading, Industry, Fleet, Explorer, Data, Engineering, Depths and Collection. An achievement becomes available once its parent is completed. Completing it grants the rewards and unlocks listed below.
 
 ## Code
 
@@ -13,6 +13,16 @@ Run a script to completion.
 **Rewards:** function `inventory`
 
 **Unlocks:** function `inventory`
+
+### Welcome Aboard (`welcome`)
+
+Finish the first-run guide.
+
+**Criteria:** `tutorial_done` reaches 1.
+
+**Rewards:** +200 money
+
+**Unlocks:** Nothing.
 
 ### Wanderer (`wanderer`)
 
@@ -1031,3 +1041,121 @@ Mine 100 units on layer 3.
 **Rewards:** example `24_full_automation`; +5000 money
 
 **Unlocks:** example `24_full_automation`
+
+## Collection
+
+### First Entry (`first_entry`)
+
+Discover your first Journal entry.
+
+**Criteria:** `codex_entries` reaches 1.
+
+**Rewards:** skin `lantern_bot`
+
+**Unlocks:** skin `lantern_bot`
+
+### Rock Collector (`rock_collector`)
+
+Discover all seven ores in the Journal.
+
+**Requires:** First Entry
+
+**Criteria:** `codex:ores` reaches 7.
+
+**Rewards:** skin `moss_bot`
+
+**Unlocks:** skin `moss_bot`
+
+### Bar Collector (`bar_collector`)
+
+Discover all six refined products.
+
+**Requires:** First Entry
+
+**Criteria:** `codex:products` reaches 6.
+
+**Rewards:** +1000 money
+
+**Unlocks:** Nothing.
+
+### Biome Tourist (`biome_tourist`)
+
+Discover all six biomes.
+
+**Requires:** First Entry
+
+**Criteria:** `codex:biomes` reaches 6.
+
+**Rewards:** skin `night_owl`
+
+**Unlocks:** skin `night_owl`
+
+### Four Floors Down (`four_floors_down`)
+
+Discover all four layers.
+
+**Requires:** Biome Tourist
+
+**Criteria:** `codex:layers` reaches 4.
+
+**Rewards:** skin `golden_hour`
+
+**Unlocks:** skin `golden_hour`
+
+### Event Witness (`event_witness`)
+
+See three different world events.
+
+**Requires:** First Entry
+
+**Criteria:** `codex:events` reaches 3.
+
+**Rewards:** +500 money
+
+**Unlocks:** Nothing.
+
+### Lucky Day (`lucky_day`)
+
+Mine 25 units of gold or ruby.
+
+**Requires:** Rock Collector
+
+**Criteria:** `rare_finds` reaches 25.
+
+**Rewards:** +2000 money
+
+**Unlocks:** Nothing.
+
+### Codex Complete (`codex_complete`)
+
+Discover 25 Journal entries.
+
+**Requires:** Rock Collector
+
+**Criteria:** `codex_entries` reaches 25.
+
+**Rewards:** +10000 money
+
+**Unlocks:** Nothing.
+
+### Cozy Hour (`cozy_hour`)
+
+Play for one cozy hour.
+
+**Criteria:** `ticks_played` reaches 36000.
+
+**Rewards:** +500 money
+
+**Unlocks:** Nothing.
+
+### Rainy Day (`rainy_day`)
+
+See rain on the surface.
+
+**Requires:** Cozy Hour
+
+**Criteria:** `rain_seen` reaches 1.
+
+**Rewards:** +300 money
+
+**Unlocks:** Nothing.

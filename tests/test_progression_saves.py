@@ -81,7 +81,7 @@ def test_acceptance_mine_then_sell():
     assert "first_dig" in game.progression_state.completed
     assert game.progression.is_ore_unlocked("coal")
     assert game.progression.is_function_unlocked("sell")
-    assert [event.id for event in unlocked] == ["first_dig"]
+    assert [event.id for event in unlocked] == ["first_dig", "first_entry"]
     game.miner.x, game.miner.y = 0, 0
     result = _submit(game, Sell())
     assert result["ok"]

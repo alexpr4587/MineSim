@@ -44,6 +44,7 @@ __all__ = [
     "TutorialCompleted",
     "Unloaded",
     "UpgradeBought",
+    "WeatherChanged",
     "WorldEventEnded",
     "WorldEventStarted",
 ]
@@ -352,6 +353,19 @@ class TickAdvanced:
     """The engine advanced to a new tick."""
 
     tick: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class WeatherChanged:
+    """The visual surface weather window changed.
+
+    Published by the UI-side cozy service (never by the deterministic
+    core); the progression service records rainy windows the player sees.
+    """
+
+    kind: str
+    starts: int = 0
+    ends: int = 0
 
 
 @dataclass(frozen=True, slots=True)

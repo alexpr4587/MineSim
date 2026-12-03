@@ -815,20 +815,21 @@
   "progression": {
     "completed": {
       "first_dig": 11,
+      "first_entry": 4,
       "first_sale": 20
     },
     "counters": {
       "attempts:any": 5,
       "attempts:stone": 5,
-      "codex:ores": 1,
-      "codex:products": 0,
-      "codex:biomes": 1,
-      "codex:layers": 0,
-      "codex:skins": 1,
-      "codex:events": 0,
-      "codex_entries": 3,
       "biome:quarry": 1,
       "biomes_visited": 1,
+      "codex:biomes": 1,
+      "codex:events": 0,
+      "codex:layers": 0,
+      "codex:ores": 1,
+      "codex:products": 0,
+      "codex:skins": 2,
+      "codex_entries": 4,
       "dock_units": 4,
       "energy_used": 26,
       "fail:miss": 1,
@@ -843,6 +844,7 @@
       "ores_in_one_sale": 1,
       "sales": 2,
       "streak": 3,
+      "ticks_played": 86,
       "tiles_moved": 21,
       "unique_ores_mined": 1,
       "upgrades_bought": 6
@@ -871,6 +873,7 @@
     ],
     "unlocked_recipes": [],
     "unlocked_skins": [
+      "lantern_bot",
       "rusty_bot"
     ],
     "unlocked_upgrades": [

@@ -33,6 +33,7 @@ TABS = {
     "data",
     "engineering",
     "depths",
+    "collection",
 }
 
 
@@ -42,7 +43,7 @@ def content():
 
 
 def test_content_validation_passes_and_has_ten_tabs(content):
-    assert len(content.achievements) == 86
+    assert len(content.achievements) == 97
     assert {achievement.tab for achievement in content.achievements.values()} == TABS
 
 

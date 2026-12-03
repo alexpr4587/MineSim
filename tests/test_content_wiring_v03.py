@@ -22,6 +22,7 @@ TABS = {
     "data",
     "engineering",
     "depths",
+    "collection",
 }
 
 
@@ -31,7 +32,7 @@ def content():
 
 
 def test_v03_achievements_exist_with_ten_tabs(content):
-    assert len(content.achievements) == 86
+    assert len(content.achievements) == 97
     assert {achievement.tab for achievement in content.achievements.values()} == TABS
     assert content.achievements["storage_unit"].tab == "trading"
     assert content.achievements["smelter"].tab == "industry"

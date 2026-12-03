@@ -50,6 +50,7 @@ _TAB_LABELS = {
     "data": "Data",
     "engineering": "Engineering",
     "depths": "Depths",
+    "collection": "Collection",
 }
 
 _TAB_ORDER = (
@@ -63,6 +64,7 @@ _TAB_ORDER = (
     "data",
     "engineering",
     "depths",
+    "collection",
 )
 
 

@@ -18,6 +18,24 @@
     ]
   },
   {
+    "id": "welcome",
+    "tab": "code",
+    "parent": null,
+    "title": "Welcome Aboard",
+    "description": "Finish the first-run guide.",
+    "criteria": {
+      "type": "counter",
+      "counter": "tutorial_done",
+      "target": 1
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 200
+      }
+    ]
+  },
+  {
     "id": "wanderer",
     "tab": "code",
     "parent": "hello_miner",
@@ -203,6 +221,186 @@
       {
         "type": "money",
         "amount": 200
+      }
+    ]
+  },
+  {
+    "id": "first_entry",
+    "tab": "collection",
+    "parent": null,
+    "title": "First Entry",
+    "description": "Discover your first Journal entry.",
+    "criteria": {
+      "type": "counter",
+      "counter": "codex_entries",
+      "target": 1
+    },
+    "rewards": [
+      {
+        "type": "unlock_skin",
+        "id": "lantern_bot"
+      }
+    ]
+  },
+  {
+    "id": "rock_collector",
+    "tab": "collection",
+    "parent": "first_entry",
+    "title": "Rock Collector",
+    "description": "Discover all seven ores in the Journal.",
+    "criteria": {
+      "type": "counter",
+      "counter": "codex:ores",
+      "target": 7
+    },
+    "rewards": [
+      {
+        "type": "unlock_skin",
+        "id": "moss_bot"
+      }
+    ]
+  },
+  {
+    "id": "bar_collector",
+    "tab": "collection",
+    "parent": "first_entry",
+    "title": "Bar Collector",
+    "description": "Discover all six refined products.",
+    "criteria": {
+      "type": "counter",
+      "counter": "codex:products",
+      "target": 6
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 1000
+      }
+    ]
+  },
+  {
+    "id": "biome_tourist",
+    "tab": "collection",
+    "parent": "first_entry",
+    "title": "Biome Tourist",
+    "description": "Discover all six biomes.",
+    "criteria": {
+      "type": "counter",
+      "counter": "codex:biomes",
+      "target": 6
+    },
+    "rewards": [
+      {
+        "type": "unlock_skin",
+        "id": "night_owl"
+      }
+    ]
+  },
+  {
+    "id": "four_floors_down",
+    "tab": "collection",
+    "parent": "biome_tourist",
+    "title": "Four Floors Down",
+    "description": "Discover all four layers.",
+    "criteria": {
+      "type": "counter",
+      "counter": "codex:layers",
+      "target": 4
+    },
+    "rewards": [
+      {
+        "type": "unlock_skin",
+        "id": "golden_hour"
+      }
+    ]
+  },
+  {
+    "id": "event_witness",
+    "tab": "collection",
+    "parent": "first_entry",
+    "title": "Event Witness",
+    "description": "See three different world events.",
+    "criteria": {
+      "type": "counter",
+      "counter": "codex:events",
+      "target": 3
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 500
+      }
+    ]
+  },
+  {
+    "id": "lucky_day",
+    "tab": "collection",
+    "parent": "rock_collector",
+    "title": "Lucky Day",
+    "description": "Mine 25 units of gold or ruby.",
+    "criteria": {
+      "type": "counter",
+      "counter": "rare_finds",
+      "target": 25
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 2000
+      }
+    ]
+  },
+  {
+    "id": "codex_complete",
+    "tab": "collection",
+    "parent": "rock_collector",
+    "title": "Codex Complete",
+    "description": "Discover 25 Journal entries.",
+    "criteria": {
+      "type": "counter",
+      "counter": "codex_entries",
+      "target": 25
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 10000
+      }
+    ]
+  },
+  {
+    "id": "cozy_hour",
+    "tab": "collection",
+    "parent": null,
+    "title": "Cozy Hour",
+    "description": "Play for one cozy hour.",
+    "criteria": {
+      "type": "counter",
+      "counter": "ticks_played",
+      "target": 36000
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 500
+      }
+    ]
+  },
+  {
+    "id": "rainy_day",
+    "tab": "collection",
+    "parent": "cozy_hour",
+    "title": "Rainy Day",
+    "description": "See rain on the surface.",
+    "criteria": {
+      "type": "counter",
+      "counter": "rain_seen",
+      "target": 1
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 300
       }
     ]
   },

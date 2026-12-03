@@ -456,6 +456,17 @@ _KNOWN_COUNTERS = {
     "dock_wait_ticks",
     "dock_units",
     "peak_deep_miners",
+    "codex_entries",
+    "codex:ores",
+    "codex:products",
+    "codex:biomes",
+    "codex:layers",
+    "codex:skins",
+    "codex:events",
+    "rare_finds",
+    "ticks_played",
+    "rain_seen",
+    "tutorial_done",
 }
 
 _KNOWN_FAIL_REASONS = {

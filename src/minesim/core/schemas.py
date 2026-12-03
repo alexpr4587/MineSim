@@ -443,6 +443,7 @@ class Achievement(_ContentModel):
         "data",
         "engineering",
         "depths",
+        "collection",
     ]
     parent: str | None = None
     title: str = Field(min_length=1)

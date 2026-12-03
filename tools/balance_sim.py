@@ -69,6 +69,7 @@ _TAB_ORDER = (
     "data",
     "engineering",
     "depths",
+    "collection",
 )
 
 

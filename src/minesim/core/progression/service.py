@@ -8,6 +8,7 @@ from minesim.core.events import (
     AchievementUnlocked,
     ApiCalled,
     Charged,
+    CodexDiscovered,
     ContractDelivered,
     DockServed,
     EnergySpent,
@@ -31,13 +32,18 @@ from minesim.core.events import (
     TemperatureChanged,
     TickAdvanced,
     TileRegenerated,
+    TutorialCompleted,
     Unloaded,
     UpgradeBought,
+    WeatherChanged,
     WorldEventStarted,
 )
 from minesim.core.progression.state import ProgressionState
 
 __all__ = ["ProgressionService"]
+
+_RARE_ORES = frozenset({"gold", "ruby"})
+_CODEX_CATEGORIES = frozenset({"ores", "products", "biomes", "layers", "skins", "events"})
 
 
 def _get(obj: Any, name: str, default: Any = None) -> Any:
@@ -135,6 +141,7 @@ class ProgressionService:
         self._current_streak = int(getattr(self._state, "current_streak", 0) or 0)
         self._current_fail_streak = int(getattr(self._state, "current_fail_streak", 0) or 0)
         self._deep_miners: set[int] = set()
+        self._last_rain_start: int | None = None
         self._checking = False
         self._subscribed_bus: Any = None
         self._subscribe(self._events)
@@ -327,6 +334,9 @@ class ProgressionService:
             bus.subscribe(TemperatureChanged, self._on_temperature_changed)
             bus.subscribe(DockServed, self._on_dock_served)
             bus.subscribe(MoveRefused, self._on_move_refused)
+            bus.subscribe(CodexDiscovered, self._on_codex_discovered)
+            bus.subscribe(TutorialCompleted, self._on_tutorial_completed)
+            bus.subscribe(WeatherChanged, self._on_weather_changed)
         except Exception:
             return
         self._subscribed_bus = bus
@@ -478,6 +488,8 @@ class ProgressionService:
             if amount > 0 and self._state.get_counter(f"mined:{ore_id}") == 0:
                 self._state.add_counter("unique_ores_mined", 1)
             self._state.add_counter(f"mined:{ore_id}", amount)
+            if str(ore_id) in _RARE_ORES and amount > 0:
+                self._state.add_counter("rare_finds", amount)
         layer = int(_get(event, "layer", 0) or 0)
         if amount > 0:
             self._state.add_counter(f"mined_layer:{layer}", amount)
@@ -523,7 +535,10 @@ class ProgressionService:
         tick = _get(event, "tick")
         if tick is not None:
             self._tick = int(tick)
+        if self._tick > self._state.get_counter("ticks_played"):
+            self._state.counters["ticks_played"] = self._tick
         self._update_warehouse_peak()
+        self._check_achievements()
 
     def _warehouse_total(self) -> int | None:
         warehouse = _get(self._engine, "warehouse") if self._engine is not None else None
@@ -612,6 +627,29 @@ class ProgressionService:
         self._state.add_counter("events_started", 1)
         self._check_achievements()
 
+    def _on_codex_discovered(self, event: Any) -> None:
+        category = str(_get(event, "category", "") or "")
+        if category not in _CODEX_CATEGORIES:
+            return
+        self._state.add_counter("codex_entries", 1)
+        self._state.add_counter(f"codex:{category}", 1)
+        self._check_achievements()
+
+    def _on_tutorial_completed(self, event: Any) -> None:
+        self._state.counters["tutorial_done"] = 1
+        self._check_achievements()
+
+    def _on_weather_changed(self, event: Any) -> None:
+        kind = str(_get(event, "kind", "") or "")
+        if kind != "rain":
+            return
+        starts = int(_get(event, "starts", 0) or 0)
+        if self._last_rain_start == starts:
+            return
+        self._last_rain_start = starts
+        self._state.add_counter("rain_seen", 1)
+        self._check_achievements()
+
     def _on_api_called(self, event: Any) -> None:
         function = str(_get(event, "function", "") or "")
         if function:
@@ -687,6 +725,12 @@ class ProgressionService:
             self._on_dock_served(event)
         elif isinstance(event, MoveRefused):
             self._on_move_refused(event)
+        elif isinstance(event, CodexDiscovered):
+            self._on_codex_discovered(event)
+        elif isinstance(event, TutorialCompleted):
+            self._on_tutorial_completed(event)
+        elif isinstance(event, WeatherChanged):
+            self._on_weather_changed(event)
         else:
             name = type(event).__name__
             if name == "Moved":
@@ -743,6 +787,12 @@ class ProgressionService:
                 self._on_dock_served(event)
             elif name == "MoveRefused":
                 self._on_move_refused(event)
+            elif name == "CodexDiscovered":
+                self._on_codex_discovered(event)
+            elif name == "TutorialCompleted":
+                self._on_tutorial_completed(event)
+            elif name == "WeatherChanged":
+                self._on_weather_changed(event)
 
     def handle(self, event: Any) -> None:
         """Alias for :meth:`handle_event`."""

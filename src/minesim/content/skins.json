@@ -78,5 +78,69 @@
       "r": "#6d1616",
       "w": "#ffc2d0"
     }
+  },
+  {
+    "id": "lantern_bot",
+    "name": "Lantern Bot",
+    "description": "A warm amber glow for late shifts and gentle tunnels.",
+    "unlocked_by": "first_entry",
+    "palette": {
+      "b": "#c98a3a",
+      "a": "#ffd98a",
+      "v": "#ffe7b0",
+      "d": "#2a1d0f",
+      "m": "#9a6a2f",
+      "s": "#7a4f22",
+      "r": "#8a5a26",
+      "w": "#ffcf6b"
+    }
+  },
+  {
+    "id": "moss_bot",
+    "name": "Moss Bot",
+    "description": "Soft greens like a quiet garden after the rain.",
+    "unlocked_by": "rock_collector",
+    "palette": {
+      "b": "#6a8f5a",
+      "a": "#c8e6a8",
+      "v": "#d7f5c0",
+      "d": "#1d2a18",
+      "m": "#4f7043",
+      "s": "#3f5a35",
+      "r": "#35502c",
+      "w": "#b8e89a"
+    }
+  },
+  {
+    "id": "night_owl",
+    "name": "Night Owl",
+    "description": "Deep blue plating with a gold visor for sleepy night owls.",
+    "unlocked_by": "biome_tourist",
+    "palette": {
+      "b": "#2e4a7a",
+      "a": "#8fb8e8",
+      "v": "#f5c542",
+      "d": "#0d1626",
+      "m": "#243a5e",
+      "s": "#1b2d4a",
+      "r": "#172844",
+      "w": "#f5c542"
+    }
+  },
+  {
+    "id": "golden_hour",
+    "name": "Golden Hour",
+    "description": "Peach and rose plating, like the last warm light of the day.",
+    "unlocked_by": "four_floors_down",
+    "palette": {
+      "b": "#e08a6a",
+      "a": "#ffd6b0",
+      "v": "#ffe3c8",
+      "d": "#3a1f1a",
+      "m": "#c76d5a",
+      "s": "#a95448",
+      "r": "#8f423c",
+      "w": "#ffd2b8"
+    }
   }
 ]

@@ -1,10 +1,6 @@
 # Progression counters
 
-`ProgressionService` maintains every counter below from engine and
-script events. Achievement criteria of type `counter` read the counter
-named by `counter`; `script_feature` criteria read the internal
-`script_feature:<feature>` counters. All counters are stored in the
-save file (save version 13) and default to `0` when a save predates them.
+`ProgressionService` and `JournalService` maintain every counter below from engine and script events. Achievement criteria of type `counter` read the counter named by `counter`; `script_feature` criteria read the internal `script_feature:<feature>` counters. All counters are stored in the save file (save version 14) and default to `0` when a save predates them.
 
 | Counter | Event | Meaning |
 |---|---|---|
@@ -57,21 +53,20 @@ save file (save version 13) and default to `0` when a save predates them.
 | `fail:low_energy` | `MineAttempted`, `MoveRefused` | Rule failures or refused moves caused by an empty battery. |
 | `fail:overheated` | `MineAttempted`, `MoveRefused` | Rule failures or refused moves caused by an overheated miner. |
 | `api:<function>` | `ApiCalled` | Successful calls to the player API function `<function>`. |
+| `codex_entries` | `CodexDiscovered` | Journal entries discovered, in total. |
+| `codex:<category>` | `CodexDiscovered` | Discovered entries in one Journal category (`ores`, `products`, `biomes`, `layers`, `skins` or `events`). |
+| `rare_finds` | `OreMined` | Units of gold or ruby mined. |
+| `ticks_played` | `TickAdvanced` | Highest engine tick reached. |
+| `rain_seen` | `WeatherChanged` | Rain periods the player was present for. |
+| `tutorial_done` | `TutorialCompleted` | `1` once the first-run guide is finished. |
 
 ## Features and recipe unlocks
 
-`features.json` names every gated game feature (`warehouse`, `market`,
-`refinery`, `contracts`, `miners`). A feature or recipe with
-`unlocked_by: null` starts unlocked; otherwise the achievement named
-there grants it with an `unlock_feature` or `unlock_recipe` reward.
-The UI shows an overlay with `Unlocks with: <achievement title>` while
-a feature is locked, and game actions on the feature refuse with
-`reason: locked_feature`.
+`features.json` names every gated game feature (`warehouse`, `market`, `refinery`, `contracts`, `miners`). A feature or recipe with `unlocked_by: null` starts unlocked; otherwise the achievement named there grants it with an `unlock_feature` or `unlock_recipe` reward. The UI shows an overlay with `Unlocks with: <achievement title>` while a feature is locked, and game actions on the feature refuse with `reason: locked_feature`.
 
 ## Script features
 
-`scripting/host.py` parses the script with `ast.parse` (never executes
-it) and reports a `frozenset[str]` on `ScriptStarted`:
+`scripting/host.py` parses the script with `ast.parse` (never executes it) and reports a `frozenset[str]` on `ScriptStarted`:
 
 | Feature | Detected when the script contains |
 |---|---|
@@ -85,16 +80,8 @@ it) and reports a `frozenset[str]` on `ScriptStarted`:
 | `uses_generator` | a `yield` or `yield from` inside a function |
 | `uses_inheritance` | a `class` with a base other than `object` |
 
-The legacy criteria type `script_defines_function` is an alias of the
-`script_feature` criterion with feature `defines_function`.
+The legacy criteria type `script_defines_function` is an alias of the `script_feature` criterion with feature `defines_function`.
 
 ## Attempts and failures
 
-A `mine()` that rolls the dice is an attempt, whether it succeeds or
-misses. A rule failure (`locked_ore`, `tool_too_weak`,
-`inventory_full`, `nothing_to_mine`, `low_energy`, `overheated`) is not
-an attempt, but it still increments `fail:<reason>`. A `Move` refused
-because the battery is empty or the miner is overheated publishes
-`MoveRefused` and increments the same `fail:<reason>` counter. Rule
-failures do not break a success or miss streak because they are not
-attempts.
+A `mine()` that rolls the dice is an attempt, whether it succeeds or misses. A rule failure (`locked_ore`, `tool_too_weak`, `inventory_full`, `nothing_to_mine`, `low_energy`, `overheated`) is not an attempt, but it still increments `fail:<reason>`. A `Move` refused because the battery is empty or the miner is overheated publishes `MoveRefused` and increments the same `fail:<reason>` counter. Rule failures do not break a success or miss streak because they are not attempts.

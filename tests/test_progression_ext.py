@@ -31,8 +31,11 @@ from minesim.core.events import (
     ScriptStarted,
     Sold,
     TemperatureChanged,
+    TickAdvanced,
     TileRegenerated,
+    TutorialCompleted,
     UpgradeBought,
+    WeatherChanged,
     WorldEventStarted,
 )
 from minesim.core.game import Game
@@ -498,6 +501,13 @@ def test_headless_scripted_session_moves_every_documented_counter(content):
     game.events.publish(DockServed(miner_id=0, units=4, waited_ticks=2))
     game.events.publish(MoveRefused(miner_id=0, reason="low_energy"))
     game.events.publish(MoveRefused(miner_id=0, reason="overheated"))
+
+    # v0.5 collection and cozy counters.
+    game.events.publish(OreMined(ore_id="gold", amount=25))
+    game.events.publish(OreMined(ore_id="ruby", amount=1))
+    game.events.publish(WeatherChanged(kind="rain", starts=0, ends=10))
+    game.events.publish(TutorialCompleted())
+    game.events.publish(TickAdvanced(tick=36000))
 
     # Upgrade.
     game.miner.money = 10**6
