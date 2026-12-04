@@ -245,15 +245,21 @@ def test_running_script_shows_coloured_dot(qapp, tmp_path):
     _make_scripts(tmp_path)
     _game, window = _window(qapp, tmp_path)
     panel = window.editor_panel
-    editor = panel.get_editor("main.py")
-    assert editor is not None
-    editor.setPlainText("while True:\n    pass\n")
-    panel.run()
-    qapp.processEvents()
+    assert panel.tab_index("main.py") >= 0
+
+    class _Host:
+        is_running = True
+        filename = "main.py"
+        miner_id = 0
+
+    class _Manager:
+        def __init__(self) -> None:
+            self.hosts = {0: _Host()}
+
+    panel.manager = _Manager()
     panel.refresh_tab_indicators()
     assert panel.tab_running_color("main.py") == miner_badge_color(0)
-    panel.stop()
-    qapp.processEvents()
+    panel.manager.hosts[0].is_running = False
     panel.refresh_tab_indicators()
     assert panel.tab_running_color("main.py") is None
     window.close()

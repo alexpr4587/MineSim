@@ -143,10 +143,14 @@ def _run_selftest_ui() -> int:
 
 def _run_selftest_audio() -> int:
     """Render one SFX and one music loop, then exercise the manager silently."""
+    from PySide6.QtMultimedia import QMediaDevices
+
     from minesim.audio.backend import NullBackend
     from minesim.audio.cache import AudioCache
     from minesim.audio.manager import AudioManager
     from minesim.audio.settings import AudioSettings
+
+    device_count = len(QMediaDevices.audioOutputs())
 
     with tempfile.TemporaryDirectory(prefix="minesim-audio-") as tmp:
         root = Path(tmp)
@@ -165,7 +169,7 @@ def _run_selftest_audio() -> int:
             raise RuntimeError("selftest-audio: the manager refused the music")
         if not backend.sfx_calls or not backend.music_calls:
             raise RuntimeError("selftest-audio: the backend did not receive the calls")
-    print("OK: audio")
+    print(f"OK: audio ({device_count} output device(s))")
     return 0
 
 

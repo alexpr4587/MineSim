@@ -204,6 +204,7 @@ def test_energy_bar_and_fleet_energy_column(qapp, tmp_path):
 
 def test_temperature_bar_overheated_badge_and_airflow(qapp, tmp_path):
     game, window = _window(qapp, tmp_path)
+    window.game_loop.stop()
     game.miner.temperature = 100.0
     game.miner.cooldown_remaining = 120
     window.show_miners()

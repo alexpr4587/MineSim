@@ -29,10 +29,14 @@ jobs:
         run: dist/minesim/minesim/MineSim --selftest
       - if: runner.os == 'Linux'
         run: dist/minesim/minesim/MineSim --selftest-ui
+      - if: runner.os == 'Linux'
+        run: dist/minesim/minesim/MineSim --selftest-audio
       - if: runner.os == 'Windows'
         run: dist/minesim/minesim/MineSim.exe --selftest
       - if: runner.os == 'Windows'
         run: dist/minesim/minesim/MineSim.exe --selftest-ui
+      - if: runner.os == 'Windows'
+        run: dist/minesim/minesim/MineSim.exe --selftest-audio
       - name: Package (Linux)
         if: runner.os == 'Linux'
         run: tar -czf minesim-linux.tar.gz -C dist/minesim minesim

@@ -355,6 +355,36 @@ def prepare_fx(window: MainWindow, game: Game, app: QApplication) -> MainWindow:
     return window
 
 
+def clear_world_effects(window: MainWindow) -> None:
+    """Stop animations and clear particles, floating text and HUD effects."""
+    view = getattr(window, "world_view", None)
+    if view is None:
+        return
+    try:
+        view._anim_timer.stop()
+    except Exception:
+        pass
+    effects = getattr(view, "effects", None)
+    if effects is None:
+        return
+    for name in ("particles", "floating", "rings"):
+        collection = getattr(effects, name, None)
+        clear = getattr(collection, "clear", None)
+        if callable(clear):
+            clear()
+    for name in ("zoom", "glow", "shake", "money_counter"):
+        effect = getattr(effects, name, None)
+        reset = getattr(effect, "reset", None)
+        if callable(reset):
+            try:
+                reset()
+            except TypeError:
+                reset(getattr(effect, "target", 0))
+            except Exception:
+                pass
+    view.update()
+
+
 def _find_rich_vein(game: Game) -> object | None:
     """Return the first active rich vein for the screenshot."""
     world_events = getattr(game.engine, "world_events", None)
@@ -881,6 +911,9 @@ def build_press_window(
         effects.glow.reset()
         effects.shake.reset()
         effects.money_counter.reset(effects.money_counter.target)
+        editor_panel = getattr(window, "editor_panel", None)
+        for editor in getattr(editor_panel, "editors", {}).values():
+            editor.setCursorWidth(0)
     except Exception:
         pass
     window.world_view.update()
@@ -1430,6 +1463,20 @@ def main() -> int:
     current_toast = getattr(toast_manager, "_current", None)
     if current_toast is not None:
         current_toast.hide()
+    if (
+        args.time is not None or args.weather is not None or args.journal or args.records
+    ) and not args.goals:
+        goals = getattr(window, "goals_widget", None)
+        if goals is not None:
+            goals.hide()
+    if (
+        args.time is not None
+        or args.weather is not None
+        or args.journal
+        or args.records
+        or args.goals
+    ):
+        clear_world_effects(window)
     window.world_view.setFocus()
     app = QApplication.instance()
     if app is not None:

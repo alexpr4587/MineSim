@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
-from PySide6.QtCore import QRectF
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QImage, QPainter
 
 from minesim.ui.theme import COZY_LAMP_RGB
@@ -95,18 +95,12 @@ def _to_image(array: np.ndarray) -> QImage:
 
 
 def _upscale(image: QImage, width: int, height: int) -> QImage:
-    target = QImage(width, height, QImage.Format.Format_RGBA8888)
-    painter = QPainter(target)
-    try:
-        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
-        painter.drawImage(
-            QRectF(0.0, 0.0, float(width), float(height)),
-            image,
-            QRectF(0.0, 0.0, float(image.width()), float(image.height())),
-        )
-    finally:
-        painter.end()
-    return target
+    return image.scaled(
+        width,
+        height,
+        Qt.AspectRatioMode.IgnoreAspectRatio,
+        Qt.TransformationMode.SmoothTransformation,
+    )
 
 
 def compose_light_layer(

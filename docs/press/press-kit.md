@@ -35,8 +35,9 @@ scripts you trust.
 5. Batteries, rescue towing, heat and shared ventilation.
 6. Warehouse, dynamic market, price chart, six refinery recipes and delivery
    contracts.
-7. 86 achievements in ten tabs that unlock API functions, modules and content.
-8. Lit 2.5D terrain, miner skins, world events and one-dir Windows/Linux builds.
+7. 97 achievements in eleven tabs that unlock API functions, modules and content.
+8. Procedural sound effects and music, cozy lighting, time of day and weather.
+9. Lit 2.5D terrain, nine miner skins, world events and one-dir Windows/Linux builds.
 
 ## Screenshots
 
@@ -54,6 +55,10 @@ scripts you trust.
 | `miners-vertical.png` | The fleet panel and editor in portrait. |
 | `base.png` | The base warehouse, refinery and contracts. |
 | `base-vertical.png` | The base warehouse and surface in portrait. |
+| `cozy-dusk.png` | The base at dusk with warm lamps and the cozy lighting layer. |
+| `rain.png` | Soft rain and the ambient layers over the working base. |
+| `journal.png` | The Journal with discovered ores, biomes and personal records. |
+| `goals.png` | The always-visible goals widget with the next achievements. |
 | `social-preview.png` | 1280x640 social card with the title and editor. |
 
 ![MineSim hero](hero.png)
@@ -68,10 +73,19 @@ scripts you trust.
 
 ![MineSim base](base.png)
 
+![MineSim at dusk](cozy-dusk.png)
+
+![MineSim in the rain](rain.png)
+
+![MineSim Journal](journal.png)
+
+![MineSim goals](goals.png)
+
 All press images are rendered from the real game with
 `uv run python tools/screenshot.py --preset <name>` at 1920x1080 and
-1080x1920. The social preview is `social-preview.png` (1280x640), generated
-with `uv run python tools/social_preview.py`.
+1080x1920. The cozy, rain, Journal and goals shots are rendered at 1920x1080
+with the matching screenshot flags. The social preview is `social-preview.png`
+(1280x640), generated with `uv run python tools/social_preview.py`.
 
 ## Palette
 

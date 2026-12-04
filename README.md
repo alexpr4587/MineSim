@@ -78,6 +78,24 @@ Linux note: `sudo apt install libxcb-cursor0`
 
 ## Screenshots
 
+A calm dusk over the mine, with warm lamps, time of day and the ambient sound
+of the surface:
+
+![MineSim fleet at dusk](docs/press/cozy-dusk.png)
+
+Soft rain and the cozy lighting layer over the working base:
+
+![MineSim at dusk in the rain](docs/press/rain.png)
+
+The goals widget keeps the next achievements and their progress in view:
+
+![MineSim goals widget](docs/press/goals.png)
+
+The Journal collects discovered ores, biomes, layers, events, skins and
+personal records:
+
+![MineSim Journal](docs/press/journal.png)
+
 <details>
 <summary>More screenshots</summary>
 
@@ -101,6 +119,10 @@ Market chart with live prices and price history:
 
 ![MineSim market chart](docs/screenshot-market.png)
 
+The script editor with the highlighted running line:
+
+![MineSim running-line highlight](artifacts/ui_script_feedback.png)
+
 </details>
 
 ## Features
@@ -115,12 +137,18 @@ The short version:
 - Energy and rescue, heat and shared ventilation, and a shared dock.
 - A warehouse, a dynamic market with price history and a chart, a refinery
   with six recipes and delivery contracts.
-- World events, a lit 2.5D terrain renderer and miner skins.
-- 86 achievements in ten tabs that unlock 47 player API functions, 24 example scripts,
-  upgrades, modules and recipes.
+- World events, a lit 2.5D terrain renderer and nine miner skins.
+- Procedural sound effects and music, a calm ambient bed per layer, an options
+  panel (`O`), cozy lighting, time of day, weather and game-feel effects.
+- Always-visible goals, a first-run guide, the Journal (`J`) with records and
+  highlighted running lines with per-script summaries.
+- 97 achievements in eleven tabs that unlock 47 player API functions,
+  24 example scripts, upgrades, modules and recipes.
 - A floating editor with tabs, autosave, a console, an API reference and fleet
   consoles.
-- Data-driven content, deterministic seeded worlds, save format v13 with
+- Seeds, replays, showcase mode (`F9`), screenshots (`F12`) and headless clip
+  capture.
+- Data-driven content, deterministic seeded worlds, save format v14 with
   autosave and migration, and one-dir Windows/Linux builds.
 
 The long version is in [docs/FEATURES.md](docs/FEATURES.md).
@@ -132,12 +160,13 @@ The long version is in [docs/FEATURES.md](docs/FEATURES.md).
 - [Achievement guide](docs/GUIDE.md)
 - [Progression counters](docs/PROGRESSION.md)
 - [Balance report](docs/BALANCE.md)
+- [Showcase, seeds, replays and clips](docs/SHOWCASE.md)
 - [Press kit](docs/press/press-kit.md)
 
 ## Controls
 
-Single-letter keys (`E F L U K B M T H C G Space 1-5`) work while the world
-view has focus. While the code editor has focus, letters are typed as code —
+Single-letter keys (`E F L U K B M T O J H C G Space 1-5`) work while the
+world view has focus. While the code editor has focus, letters are typed as code —
 press `Esc` (or click the world) first, or use the **View** menu, which works
 from anywhere. Use `PageUp` and `PageDown` in the world to look at the layer
 above or below. In the editor, use the tab close buttons, middle-click, `Ctrl+W`
@@ -154,11 +183,16 @@ and restores files.
 | `B` / `Ctrl+B` or View menu | Toggle the base panel (warehouse, refinery, contracts) |
 | `M` / `Ctrl+M` or View menu | Toggle the market panel and price chart |
 | `T` / `Ctrl+T` or View menu | Toggle the miners panel and fleet view |
+| `O` or View menu (Ctrl+,) | Toggle the options panel (audio and visuals) |
+| `J` / `Ctrl+J` or View menu | Toggle the Journal and personal records |
 | `H` or View menu | Toggle lit 2.5D terrain lighting |
 | `PageUp` / `PageDown` | View the layer above / below |
 | `C` | Recenter the world on the miner |
 | `G` | Toggle the world grid |
 | `F10` / `Alt+V` | Open the File / View menu |
+| `F9` | Toggle showcase mode (hide the UI) |
+| `F12` | Save a screenshot to the Pictures folder |
+| `Ctrl+Shift+M` | Mute or unmute all audio |
 | `Space` | Toggle pause |
 | `1`–`5` | Set game speed (slowest to fastest) |
 | `Ctrl+R` | Run the current script |
@@ -169,7 +203,7 @@ and restores files.
 
 ## Roadmap
 
-- **v0.5 (in progress):** code-synthesized sound and music, cozy ambience,
+- **v0.5 (released):** code-synthesized sound and music, cozy ambience,
   always-visible goals, a first-game guide, script feedback, showcase tools and
   more achievements and skins.
 - **Later:** freight trains on a schedule, heavy machinery with fuel, water and

@@ -1,4 +1,4 @@
-"""Release checks for v0.4.0 packaging and documentation."""
+"""Release checks for v0.5.0 packaging and documentation."""
 
 from __future__ import annotations
 
@@ -29,8 +29,39 @@ def qapp():
     return QApplication.instance() or QApplication([])
 
 
-def test_project_version_is_0_4_0() -> None:
-    assert 'version = "0.4.0"' in _read("pyproject.toml")
+def test_project_version_is_0_5_0() -> None:
+    assert 'version = "0.5.0"' in _read("pyproject.toml")
+    assert '__version__ = "0.5.0"' in _read("src/minesim/__init__.py")
+
+
+def test_changelog_has_0_5_0_entry() -> None:
+    changelog = _read("CHANGELOG.md")
+    assert "## [0.5.0]" in changelog
+    for phrase in (
+        "procedural sound effects and music",
+        "options panel",
+        "game-feel effects",
+        "cozy lighting",
+        "time of day",
+        "weather",
+        "ambient sound",
+        "goals widget",
+        "first-run guide",
+        "journal",
+        "records",
+        "running line",
+        "run summaries",
+        "seeds",
+        "replays",
+        "showcase mode",
+        "clip capture",
+        "11 new collection achievements",
+        "97 achievements in 11 tabs",
+        "four new cozy skins",
+        "save format version 14",
+        "v0.4.0",
+    ):
+        assert phrase in changelog.lower()
 
 
 def test_changelog_has_0_4_0_entry() -> None:
@@ -103,6 +134,11 @@ def test_readme_documents_features_screenshots_and_links() -> None:
     assert readme.startswith("# MineSim")
     assert "MineSim is an open-source" in readme
     for image in (
+        "docs/press/hero.png",
+        "docs/press/cozy-dusk.png",
+        "docs/press/rain.png",
+        "docs/press/journal.png",
+        "docs/press/goals.png",
         "docs/screenshot-layers.png",
         "docs/screenshot-climate.png",
         "docs/screenshot-miners.png",
@@ -111,14 +147,21 @@ def test_readme_documents_features_screenshots_and_links() -> None:
     ):
         assert image in readme
         assert (ROOT / image).is_file()
-    for target in ("docs/API.md", "docs/GUIDE.md", "docs/PROGRESSION.md", "docs/BALANCE.md"):
+    for target in (
+        "docs/API.md",
+        "docs/GUIDE.md",
+        "docs/PROGRESSION.md",
+        "docs/BALANCE.md",
+        "docs/SHOWCASE.md",
+        "docs/press/press-kit.md",
+    ):
         assert target in readme
         assert (ROOT / target).is_file()
-    for key in ("`B`", "`M`", "`T`", "`H`", "`K`", "`PageUp`", "`PageDown`"):
+    for key in ("`O`", "`J`", "`F9`", "`F12`", "`Ctrl+Shift+M`", "`PageUp`", "`PageDown`"):
         assert key in readme
     for feature in (
-        "86 achievements",
-        "ten tabs",
+        "97 achievements",
+        "eleven tabs",
         "four underground layers",
         "energy and rescue",
         "shared ventilation",
@@ -129,24 +172,49 @@ def test_readme_documents_features_screenshots_and_links() -> None:
         "six recipes",
         "contracts",
         "world events",
+        "procedural sound effects and music",
+        "cozy lighting",
+        "time of day",
+        "journal",
+        "first-run guide",
+        "showcase mode",
+        "replays",
         "47 player API functions",
         "24 example scripts",
-        "save format v13",
+        "save format v14",
     ):
         assert feature.lower() in readme.lower()
     assert "## Features" in readme
     assert "## Controls" in readme
 
 
-def test_spec_bundles_examples_assets_and_numpy() -> None:
+def test_features_page_matches_the_release() -> None:
+    features = _read("docs/FEATURES.md")
+    for phrase in (
+        "97 achievements in eleven tabs",
+        "47 player API functions",
+        "24 example scripts",
+        "save format v14",
+        "procedural sound effects and music",
+        "cozy lighting",
+        "journal",
+        "showcase mode",
+        "four new cozy ones",
+    ):
+        assert phrase.lower() in features.lower()
+
+
+def test_spec_bundles_examples_assets_and_qtmultimedia() -> None:
     spec = _read("minesim.spec")
     assert '"src/minesim/content"' in spec
     assert '"src/minesim/examples"' in spec
     assert '"assets"' in spec
     assert '"numpy"' in spec
+    assert '"PySide6.QtMultimedia"' in spec
+    assert '"PySide6.QtMultimediaWidgets"' in spec
 
 
-def test_frozen_build_supports_multi_miner_scripts() -> None:
+def test_frozen_build_supports_multi_miner_scripts_and_audio() -> None:
     main = _read("src/minesim/__main__.py")
     assert "multiprocessing.freeze_support()" in main
     assert main.index("multiprocessing.freeze_support()") < main.index("ArgumentParser")
@@ -155,8 +223,10 @@ def test_frozen_build_supports_multi_miner_scripts() -> None:
     workflow = _read(".github/workflows/release.yml")
     assert "--selftest " in workflow or "--selftest\n" in workflow
     assert "--selftest-ui" in workflow
+    assert "--selftest-audio" in workflow
     assert "layer()" in main
     assert "engine.spawn_miner()" in main
+    assert "QMediaDevices" in main
 
 
 def test_v0_2_0_save_fixture_migrates() -> None:
@@ -261,6 +331,42 @@ def test_v0_3_1_save_fixture_migrates() -> None:
     assert game.progression_state.is_completed("first_miner")
     assert game.engine.warehouse.count("stone") == 1
     assert game.engine.shared_memory == {"goal": 10}
+
+
+def test_v0_4_0_save_fixture_migrates() -> None:
+    path = FIXTURES / "save_v0.4.0.json"
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    assert raw["version"] == 13
+    assert "journal" not in raw
+    assert "records" not in raw
+    assert "tutorial" not in raw
+
+    migrated = migrate(raw)
+    assert migrated["version"] == CURRENT_VERSION == 14
+    assert migrated["journal"] == {}
+    assert migrated["records"] == {}
+    assert migrated["tutorial"] == {}
+    assert migrated["seed"] == 4242
+    assert migrated["player_stats"]["money"] == 210
+    assert migrated["shared_memory"] == {"goal": 12}
+
+    game = Game.load(path)
+    assert game.tick == 480
+    assert game.player_stats.money == 210
+    assert len(game.miners) == 2
+    assert (game.miners[0].x, game.miners[0].y, game.miners[0].layer) == (3, 2, 1)
+    assert (game.miners[1].x, game.miners[1].y, game.miners[1].layer) == (-2, 1, 0)
+    assert game.miners[0].energy == 240
+    assert game.miners[1].energy == 300
+    assert game.miner.inventory == {"stone": 1, "coal": 2}
+    assert game.engine.warehouse.count("stone") == 7
+    assert game.engine.warehouse.count("coal") == 2
+    assert game.progression_state.is_completed("first_dig")
+    assert game.progression_state.is_completed("first_miner")
+    assert game.journal.state.total_discovered() == 0
+    assert game.journal.records.money_earned == 0
+    assert game.tutorial.state.started is False
+    assert game.tutorial.active is False
 
 
 def test_selftest_ui_renders_chunk_and_sprite(qapp, capsys) -> None:

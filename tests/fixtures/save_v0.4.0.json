@@ -1,0 +1,240 @@
+{
+  "contracts": {
+    "contracts": [],
+    "generation": 0,
+    "next_id": 1,
+    "slots": 3,
+    "tick": 0
+  },
+  "fleet": [
+    {
+      "cooldown_remaining": 0,
+      "energy": 240,
+      "facing": "east",
+      "id": 0,
+      "inventory": {
+        "coal": 2,
+        "stone": 1
+      },
+      "layer": 1,
+      "script": "",
+      "temperature": 0.0,
+      "x": 3,
+      "y": 2
+    },
+    {
+      "cooldown_remaining": 0,
+      "energy": 300,
+      "facing": "north",
+      "id": 1,
+      "inventory": {},
+      "layer": 0,
+      "script": "worker.py",
+      "temperature": 0.0,
+      "x": -2,
+      "y": 1
+    }
+  ],
+  "market": {
+    "items": {
+      "coal": {
+        "history": [],
+        "impact": 0.0,
+        "index": 1.0,
+        "shock": 1.0,
+        "shock_until": null
+      },
+      "copper": {
+        "history": [],
+        "impact": 0.0,
+        "index": 1.0,
+        "shock": 1.0,
+        "shock_until": null
+      },
+      "copper_bar": {
+        "history": [],
+        "impact": 0.0,
+        "index": 1.0,
+        "shock": 1.0,
+        "shock_until": null
+      },
+      "cut_ruby": {
+        "history": [],
+        "impact": 0.0,
+        "index": 1.0,
+        "shock": 1.0,
+        "shock_until": null
+      },
+      "gold": {
+        "history": [],
+        "impact": 0.0,
+        "index": 1.0,
+        "shock": 1.0,
+        "shock_until": null
+      },
+      "gold_bar": {
+        "history": [],
+        "impact": 0.0,
+        "index": 1.0,
+        "shock": 1.0,
+        "shock_until": null
+      },
+      "iron": {
+        "history": [],
+        "impact": 0.0,
+        "index": 1.0,
+        "shock": 1.0,
+        "shock_until": null
+      },
+      "iron_bar": {
+        "history": [],
+        "impact": 0.0,
+        "index": 1.0,
+        "shock": 1.0,
+        "shock_until": null
+      },
+      "ruby": {
+        "history": [],
+        "impact": 0.0,
+        "index": 1.0,
+        "shock": 1.0,
+        "shock_until": null
+      },
+      "silver": {
+        "history": [],
+        "impact": 0.0,
+        "index": 1.0,
+        "shock": 1.0,
+        "shock_until": null
+      },
+      "silver_bar": {
+        "history": [],
+        "impact": 0.0,
+        "index": 1.0,
+        "shock": 1.0,
+        "shock_until": null
+      },
+      "steel_bar": {
+        "history": [],
+        "impact": 0.0,
+        "index": 1.0,
+        "shock": 1.0,
+        "shock_until": null
+      },
+      "stone": {
+        "history": [],
+        "impact": 0.0,
+        "index": 1.0,
+        "shock": 1.0,
+        "shock_until": null
+      }
+    },
+    "step": 0
+  },
+  "player_stats": {
+    "battery_capacity": 300,
+    "capacity": 10,
+    "charge_rate": 10,
+    "estimates": {},
+    "money": 210,
+    "move_ticks": 4,
+    "scan_radius": 2,
+    "stats": {
+      "attempts": {},
+      "sales": 0,
+      "successes": {},
+      "tiles_moved": 0,
+      "total_earned": 0,
+      "total_mined": 0
+    },
+    "tool_power": 1,
+    "tool_tier": 0,
+    "upgrades": {
+      "shaft": 1
+    }
+  },
+  "progression": {
+    "completed": {
+      "first_dig": 12,
+      "first_entry": 0,
+      "first_miner": 55,
+      "first_sale": 30,
+      "pocket_change": 0
+    },
+    "counters": {
+      "codex:biomes": 0,
+      "codex:events": 0,
+      "codex:layers": 0,
+      "codex:ores": 0,
+      "codex:products": 0,
+      "codex:skins": 2,
+      "codex_entries": 2,
+      "max_layer": 1,
+      "max_miners_alive": 2,
+      "miners_spawned": 2,
+      "money_earned": 210,
+      "sales": 2,
+      "tiles_moved": 18
+    },
+    "current_fail_streak": 0,
+    "current_streak": 0,
+    "unlocked_examples": [
+      "01_hello"
+    ],
+    "unlocked_features": [
+      "miners",
+      "warehouse"
+    ],
+    "unlocked_functions": [
+      "battery",
+      "charge",
+      "descend",
+      "inventory",
+      "layer",
+      "mine",
+      "miners",
+      "move",
+      "peek",
+      "position",
+      "sell",
+      "spawn_miner"
+    ],
+    "unlocked_modules": [
+      "math"
+    ],
+    "unlocked_ores": [
+      "coal",
+      "stone"
+    ],
+    "unlocked_recipes": [],
+    "unlocked_skins": [
+      "lantern_bot",
+      "rusty_bot"
+    ],
+    "unlocked_upgrades": [
+      "pickaxe"
+    ]
+  },
+  "refinery": {
+    "jobs": [],
+    "slots": 1,
+    "tick": 0
+  },
+  "seed": 4242,
+  "selected_skin": "rusty_bot",
+  "shared_memory": {
+    "goal": 12
+  },
+  "tick": 480,
+  "version": 13,
+  "warehouse": {
+    "capacity": 100,
+    "items": {
+      "coal": 2,
+      "stone": 7
+    }
+  },
+  "world_delta": {
+    "delta": {}
+  }
+}

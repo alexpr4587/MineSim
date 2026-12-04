@@ -47,6 +47,8 @@ good to watch.
 | `B` | Toggle the base panel |
 | `M` | Toggle the market panel |
 | `T` | Toggle the miners panel |
+| `O` | Toggle options (audio and visuals) |
+| `J` | Toggle the Journal and records |
 | `H` | Toggle lit terrain |
 | `C` | Recenter on the miner |
 | `G` | Toggle the grid |
@@ -54,6 +56,9 @@ good to watch.
 | `Space` | Pause |
 | `1`–`5` | Game speed |
 | `Ctrl+R` / `Ctrl+.` | Run / stop the current script |
+| `F9` | Toggle showcase mode |
+| `F12` | Save a screenshot |
+| `Ctrl+Shift+M` | Mute or unmute all audio |
 | `F10` | Open the File menu |
 
 ## System requirements

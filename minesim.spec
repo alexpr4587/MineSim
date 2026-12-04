@@ -27,6 +27,8 @@ a = Analysis(
         "minesim.scripting.stubs",
         "numpy",
         "PySide6.QtMultimedia",
+        "PySide6.QtMultimediaWidgets",
+        "PySide6.QtNetwork",
     ],
     hookspath=[],
     hooksconfig={},

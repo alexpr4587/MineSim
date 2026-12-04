@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.5.0] - 2026-12-03
+
+### Added
+
+- Procedural sound effects and music: every sound is synthesized in code, with
+  soft interface clicks, mining, sale and achievement cues, a gentle music
+  mood for every layer and a speaker toggle in the HUD.
+- The options panel (`O`) for master, music and sound-effect volumes, muting
+  (`Ctrl+Shift+M`), the ambient bed, reduced motion and visual effects.
+- Game-feel effects: mining dust, floating numbers, coin bursts, a rolling
+  money counter, mining combos, achievement confetti and a reduced-motion
+  setting.
+- Cozy lighting with warm work lamps, time of day, weather, soft rain,
+  fireflies and per-layer ambient sound.
+- The goals widget with the next achievements and progress bars, the first-run
+  guide, and the Journal (`J`) with discovered ores, products, biomes, layers,
+  events, skins and personal records.
+- A highlighted running line with a per-miner badge in the editor, run summaries
+  at the end of every script, and an income-per-minute meter.
+- Seeds (`--seed` and File → New game…), replays with `.msreplay` export and
+  playback,
+  showcase mode (`F9`, with portrait and widescreen presets), screenshots
+  (`F12`) and headless clip capture (`tools/capture_clip.py`).
+- 11 new collection achievements for 97 achievements in 11 tabs.
+- Four new cozy skins alongside the existing wardrobe.
+- Save format version 14, with automatic migration of v0.4.0 saves; the
+  Journal, records and first-run guide are persisted.
+
 ## [0.4.0] - 2026-11-24
 
 ### Added
