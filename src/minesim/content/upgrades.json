@@ -1,0 +1,217 @@
+[
+  {
+    "id": "backpack",
+    "name": "Backpack",
+    "description": "Carry more ore: capacity +10 per level.",
+    "stat": "capacity",
+    "per_level": 10,
+    "max_level": 5,
+    "costs": [
+      25,
+      60,
+      140,
+      300,
+      700
+    ],
+    "unlocked_by": "first_sale"
+  },
+  {
+    "id": "pickaxe",
+    "name": "Pickaxe",
+    "description": "Mine faster and break harder ore: tool_power +1 and tool_tier +1 per level.",
+    "stat": [
+      "tool_power",
+      "tool_tier"
+    ],
+    "per_level": {
+      "tool_power": 1,
+      "tool_tier": 1
+    },
+    "max_level": 5,
+    "costs": [
+      50,
+      150,
+      400,
+      1000,
+      2500
+    ],
+    "unlocked_by": "pocket_change"
+  },
+  {
+    "id": "motor",
+    "name": "Motor",
+    "description": "Move faster: move_ticks -1 per level (never below 1).",
+    "stat": "move_ticks",
+    "per_level": -1,
+    "max_level": 3,
+    "costs": [
+      100,
+      400,
+      1500
+    ],
+    "unlocked_by": "investor"
+  },
+  {
+    "id": "scanner",
+    "name": "Scanner",
+    "description": "See further: scan_radius +1 per level.",
+    "stat": "scan_radius",
+    "per_level": 1,
+    "max_level": 4,
+    "costs": [
+      150,
+      500,
+      1500,
+      4000
+    ],
+    "unlocked_by": "investor"
+  },
+  {
+    "id": "miner_bay",
+    "name": "Miner Bay",
+    "description": "Dock one more miner: max miners +1 per level.",
+    "stat": "miner_slots",
+    "per_level": 1,
+    "max_level": 4,
+    "costs": [
+      200,
+      600,
+      1500,
+      4000
+    ],
+    "unlocked_by": "second_pair_of_hands"
+  },
+  {
+    "id": "warehouse",
+    "name": "Warehouse",
+    "description": "Store more stock: warehouse capacity +100 per level.",
+    "stat": "warehouse_capacity",
+    "per_level": 100,
+    "max_level": 5,
+    "costs": [
+      150,
+      400,
+      1000,
+      2500,
+      6000
+    ],
+    "unlocked_by": "storage_unit"
+  },
+  {
+    "id": "furnace",
+    "name": "Furnace",
+    "description": "Run one more refinery job at a time: furnace slots +1 per level.",
+    "stat": "furnace_slots",
+    "per_level": 1,
+    "max_level": 3,
+    "costs": [
+      300,
+      900,
+      2500
+    ],
+    "unlocked_by": "smelter"
+  },
+  {
+    "id": "contract_board",
+    "name": "Contract Board",
+    "description": "Accept one more delivery contract at a time: contract slots +1 per level.",
+    "stat": "contract_slots",
+    "per_level": 1,
+    "max_level": 2,
+    "costs": [
+      500,
+      1500
+    ],
+    "unlocked_by": "first_order"
+  },
+  {
+    "id": "shaft",
+    "name": "Shaft",
+    "description": "Reach one more underground layer: the maximum layer equals the shaft level.",
+    "stat": "shaft",
+    "per_level": 1,
+    "max_level": 3,
+    "costs": [
+      500,
+      3000,
+      12000
+    ],
+    "unlocked_by": "deep_ambition"
+  },
+  {
+    "id": "battery",
+    "name": "Battery",
+    "description": "Store more energy: battery capacity +100 per level.",
+    "stat": "battery_capacity",
+    "per_level": 100,
+    "max_level": 5,
+    "costs": [
+      200,
+      600,
+      1500,
+      4000,
+      9000
+    ],
+    "unlocked_by": "out_of_juice"
+  },
+  {
+    "id": "charger",
+    "name": "Charger",
+    "description": "Recharge faster: charge rate +10 energy per tick per level.",
+    "stat": "charge_rate",
+    "per_level": 10,
+    "max_level": 3,
+    "costs": [
+      300,
+      900,
+      2500
+    ],
+    "unlocked_by": "first_charge"
+  },
+  {
+    "id": "cooling",
+    "name": "Cooling",
+    "description": "Reduce heat gain by 15 percent per level.",
+    "stat": "heat_gain_reduction_percent",
+    "per_level": 15,
+    "max_level": 4,
+    "costs": [
+      400,
+      1200,
+      3000,
+      7000
+    ],
+    "unlocked_by": "feel_the_heat"
+  },
+  {
+    "id": "ventilation",
+    "name": "Ventilation",
+    "description": "Support two more miners in hot layers: airflow +2 per level.",
+    "stat": "airflow_bonus",
+    "per_level": 2,
+    "max_level": 5,
+    "costs": [
+      500,
+      1500,
+      3500,
+      8000,
+      16000
+    ],
+    "unlocked_by": "feel_the_heat"
+  },
+  {
+    "id": "dock",
+    "name": "Dock",
+    "description": "Service two more units per tick at the surface dock: dock rate +2 per level.",
+    "stat": "dock_rate",
+    "per_level": 2,
+    "max_level": 4,
+    "costs": [
+      400,
+      1200,
+      3000,
+      8000
+    ],
+    "unlocked_by": "traffic_jam"
+  }
+]

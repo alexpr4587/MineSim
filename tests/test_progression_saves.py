@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from digscript.core.commands import Mine, Move, Sell, Wait
-from digscript.core.content import load_content
-from digscript.core.direction import Direction
-from digscript.core.events import (
+from minesim.core.commands import Mine, Move, Sell, Wait
+from minesim.core.content import load_content
+from minesim.core.direction import Direction
+from minesim.core.events import (
     AchievementUnlocked,
     MineAttempted,
     Moved,
@@ -20,10 +20,10 @@ from digscript.core.events import (
     ScriptStarted,
     Sold,
 )
-from digscript.core.game import Game
-from digscript.core.progression.state import ProgressionState
-from digscript.core.save import SaveError, SaveGame, default_save_path, migrate
-from digscript.core.schemas import ContentError
+from minesim.core.game import Game
+from minesim.core.progression.state import ProgressionState
+from minesim.core.save import SaveError, SaveGame, default_save_path, migrate
+from minesim.core.schemas import ContentError
 
 
 @pytest.fixture(scope="module")
@@ -81,7 +81,7 @@ def test_acceptance_mine_then_sell():
     assert "first_dig" in game.progression_state.completed
     assert game.progression.is_ore_unlocked("coal")
     assert game.progression.is_function_unlocked("sell")
-    assert [event.id for event in unlocked] == ["first_dig"]
+    assert [event.id for event in unlocked] == ["first_dig", "first_entry"]
     game.miner.x, game.miner.y = 0, 0
     result = _submit(game, Sell())
     assert result["ok"]
@@ -171,7 +171,9 @@ def test_sales_and_money_chain_and_money_reward():
     game.miner.money = 7
     bus.publish(Sold(money=9000, items={"stone": 9000}))
     assert "tycoon" in game.progression_state.completed
-    assert game.miner.money == 507
+    assert "big_haul" in game.progression_state.completed
+    assert "wholesale" in game.progression_state.completed
+    assert game.miner.money == 1007
     assert game.progression_state.counters["money_earned"] == 10000
 
 
@@ -199,8 +201,27 @@ def test_save_load_round_trip_and_next_500_ticks(tmp_path):
     assert path.is_file()
     assert not list(path.parent.glob("*.tmp"))
     raw = json.loads(path.read_text(encoding="utf-8"))
-    assert set(raw) == {"version", "seed", "tick", "miner", "world_delta", "progression"}
-    assert raw["version"] == 1
+    assert set(raw) == {
+        "version",
+        "seed",
+        "tick",
+        "selected_skin",
+        "fleet",
+        "player_stats",
+        "world_delta",
+        "progression",
+        "warehouse",
+        "market",
+        "refinery",
+        "contracts",
+        "shared_memory",
+        "journal",
+        "records",
+        "tutorial",
+    }
+    assert raw["version"] == 14
+    assert [miner["id"] for miner in raw["fleet"]] == [0]
+    assert raw["selected_skin"] == "rusty_bot"
     loaded = Game.load(path)
     assert loaded.seed == game.seed
     assert loaded.tick == game.tick
@@ -265,11 +286,11 @@ def test_default_save_path():
     path = default_save_path()
     assert path.name == "slot1.json"
     assert path.parent.name == "saves"
-    assert "DigScript" in path.parts
+    assert "MineSim" in path.parts
 
 
 def _copy_content(tmp_path: Path) -> Path:
-    source = Path(__file__).resolve().parents[1] / "src" / "digscript" / "content"
+    source = Path(__file__).resolve().parents[1] / "src" / "minesim" / "content"
     destination = tmp_path / "content"
     destination.mkdir()
     for item in source.iterdir():

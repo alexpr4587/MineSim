@@ -1,7 +1,7 @@
 # AGENTS.md: rules for every task in this repo
 
 ## Project
-DigScript (working title; the package is `digscript`) is an open-source 2D top-down programming game. The player writes real Python in an in-game floating editor to control a mining robot on an infinite, procedurally generated, regenerating grid. Every ore has its own mining probability. Achievements (key L, like Minecraft advancements) unlock API functions, ores, upgrades and Python modules. Targets: Windows and Linux. License: MIT. All code, docs and in-game text in English.
+MineSim (working title; the package is `minesim`) is an open-source 2D top-down programming game. The player writes real Python in an in-game floating editor to control a mining robot on an infinite, procedurally generated, regenerating grid. Every ore has its own mining probability. Achievements (key L, like Minecraft advancements) unlock API functions, ores, upgrades and Python modules. Targets: Windows and Linux. License: MIT. All code, docs and in-game text in English.
 Build tasks live in kit/prompts/NN-*.md and are run one per session, in order.
 
 ## Stack and checks
@@ -12,12 +12,13 @@ Build tasks live in kit/prompts/NN-*.md and are run one per session, in order.
 ## Architecture (enforced by tests/test_architecture.py)
 - core/ is pure Python: no PySide6, no threads, no subprocess, no wall-clock time. Deterministic and runnable headless.
 - scripting/ and runner/ never import PySide6 or ui/. ui/ may import core/ and scripting/, never the reverse. runner/ imports only the standard library and itself.
+- audio/ may import PySide6 and numpy. core/, scripting/ and runner/ must never import audio/. ui/ imports audio/.
 - The game process NEVER executes player code. Only the subprocess started by scripting/host.py does.
 - World and miner are separate: core/world knows nothing about the miner. The miner acts only through commands processed by core/engine.py.
 - No global mutable state or singletons. Pass dependencies through constructors. Systems talk through the typed EventBus in core/events.py.
 
 ## Data-driven
-- All gameplay numbers and content live in src/digscript/content/*.json, validated by pydantic models in core/schemas.py. No magic numbers in code. Invalid data raises ContentError with the file name and JSON path.
+- All gameplay numbers and content live in src/minesim/content/*.json, validated by pydantic models in core/schemas.py. No magic numbers in code. Invalid data raises ContentError with the file name and JSON path.
 - Randomness only through core/rng.py (seeded pure functions). Never use random, hash() or time inside core/.
 
 ## Code style
@@ -32,3 +33,6 @@ Build tasks live in kit/prompts/NN-*.md and are run one per session, in order.
 - If unsure about a PySide6 or pydantic API, inspect the installed package (for example uv run python -c 'import PySide6.QtWidgets as m; help(m.QPlainTextEdit)') instead of guessing.
 - End every task with a short report: what changed, commands run and their results, known limitations. Use Conventional Commits.
 - Player scripts run in a subprocess with a restricted namespace. This is NOT a security sandbox; never claim it is.
+
+- numpy is allowed only in ui/ and audio/ (never in core/).
+- floating-point math in core/ uses only + - * / comparisons, min, max, abs, ceil, floor and sqrt (no sin, cos, exp, log or fractional powers) so results are identical on every OS.

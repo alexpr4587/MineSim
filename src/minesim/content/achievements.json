@@ -1,0 +1,1988 @@
+[
+  {
+    "id": "hello_miner",
+    "tab": "code",
+    "parent": null,
+    "title": "Hello, Miner",
+    "description": "Run a script to completion.",
+    "criteria": {
+      "type": "counter",
+      "counter": "scripts_finished",
+      "target": 1
+    },
+    "rewards": [
+      {
+        "type": "unlock_function",
+        "id": "inventory"
+      }
+    ]
+  },
+  {
+    "id": "welcome",
+    "tab": "code",
+    "parent": null,
+    "title": "Welcome Aboard",
+    "description": "Finish the first-run guide.",
+    "criteria": {
+      "type": "counter",
+      "counter": "tutorial_done",
+      "target": 1
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 200
+      }
+    ]
+  },
+  {
+    "id": "wanderer",
+    "tab": "code",
+    "parent": "hello_miner",
+    "title": "Wanderer",
+    "description": "Move 200 tiles.",
+    "criteria": {
+      "type": "counter",
+      "counter": "tiles_moved",
+      "target": 200
+    },
+    "rewards": [
+      {
+        "type": "unlock_module",
+        "id": "random"
+      }
+    ]
+  },
+  {
+    "id": "scout",
+    "tab": "code",
+    "parent": "wanderer",
+    "title": "Scout",
+    "description": "Make 50 mining attempts.",
+    "criteria": {
+      "type": "counter",
+      "counter": "attempts:any",
+      "target": 50
+    },
+    "rewards": [
+      {
+        "type": "unlock_function",
+        "id": "scan"
+      },
+      {
+        "type": "unlock_example",
+        "id": "03_ore_hunter"
+      }
+    ]
+  },
+  {
+    "id": "data_driven",
+    "tab": "code",
+    "parent": "scout",
+    "title": "Data Driven",
+    "description": "Make 200 mining attempts.",
+    "criteria": {
+      "type": "counter",
+      "counter": "attempts:any",
+      "target": 200
+    },
+    "rewards": [
+      {
+        "type": "unlock_function",
+        "id": "stats"
+      },
+      {
+        "type": "unlock_module",
+        "id": "statistics"
+      }
+    ]
+  },
+  {
+    "id": "custom_function",
+    "tab": "code",
+    "parent": "hello_miner",
+    "title": "Your Own Function",
+    "description": "Write a script that defines a function.",
+    "criteria": {
+      "type": "script_defines_function"
+    },
+    "rewards": [
+      {
+        "type": "unlock_module",
+        "id": "collections"
+      },
+      {
+        "type": "unlock_module",
+        "id": "heapq"
+      }
+    ]
+  },
+  {
+    "id": "clockwork",
+    "tab": "code",
+    "parent": "hello_miner",
+    "title": "Clockwork",
+    "description": "Finish five scripts.",
+    "criteria": {
+      "type": "counter",
+      "counter": "scripts_finished",
+      "target": 5
+    },
+    "rewards": [
+      {
+        "type": "unlock_function",
+        "id": "tick"
+      }
+    ]
+  },
+  {
+    "id": "import_it",
+    "tab": "code",
+    "parent": "custom_function",
+    "title": "Bring Your Tools",
+    "description": "Use an import in a script.",
+    "criteria": {
+      "type": "script_feature",
+      "feature": "uses_import"
+    },
+    "rewards": [
+      {
+        "type": "unlock_module",
+        "id": "itertools"
+      }
+    ]
+  },
+  {
+    "id": "one_liner",
+    "tab": "code",
+    "parent": "import_it",
+    "title": "One-Liner",
+    "description": "Use a comprehension in a script.",
+    "criteria": {
+      "type": "script_feature",
+      "feature": "uses_comprehension"
+    },
+    "rewards": [
+      {
+        "type": "unlock_module",
+        "id": "functools"
+      }
+    ]
+  },
+  {
+    "id": "own_class",
+    "tab": "code",
+    "parent": "one_liner",
+    "title": "Object Oriented",
+    "description": "Define a class in a script.",
+    "criteria": {
+      "type": "script_feature",
+      "feature": "uses_class"
+    },
+    "rewards": [
+      {
+        "type": "unlock_module",
+        "id": "dataclasses"
+      },
+      {
+        "type": "unlock_example",
+        "id": "08_dataclass_logbook"
+      }
+    ]
+  },
+  {
+    "id": "safe_hands",
+    "tab": "code",
+    "parent": "own_class",
+    "title": "Safe Hands",
+    "description": "Use try/except in a script.",
+    "criteria": {
+      "type": "script_feature",
+      "feature": "uses_try"
+    },
+    "rewards": [
+      {
+        "type": "unlock_module",
+        "id": "typing"
+      }
+    ]
+  },
+  {
+    "id": "recursion",
+    "tab": "code",
+    "parent": "custom_function",
+    "title": "Down the Rabbit Hole",
+    "description": "Write a recursive function.",
+    "criteria": {
+      "type": "script_feature",
+      "feature": "uses_recursion"
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 200
+      }
+    ]
+  },
+  {
+    "id": "first_entry",
+    "tab": "collection",
+    "parent": null,
+    "title": "First Entry",
+    "description": "Discover your first Journal entry.",
+    "criteria": {
+      "type": "counter",
+      "counter": "codex_entries",
+      "target": 1
+    },
+    "rewards": [
+      {
+        "type": "unlock_skin",
+        "id": "lantern_bot"
+      }
+    ]
+  },
+  {
+    "id": "rock_collector",
+    "tab": "collection",
+    "parent": "first_entry",
+    "title": "Rock Collector",
+    "description": "Discover all seven ores in the Journal.",
+    "criteria": {
+      "type": "counter",
+      "counter": "codex:ores",
+      "target": 7
+    },
+    "rewards": [
+      {
+        "type": "unlock_skin",
+        "id": "moss_bot"
+      }
+    ]
+  },
+  {
+    "id": "bar_collector",
+    "tab": "collection",
+    "parent": "first_entry",
+    "title": "Bar Collector",
+    "description": "Discover all six refined products.",
+    "criteria": {
+      "type": "counter",
+      "counter": "codex:products",
+      "target": 6
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 1000
+      }
+    ]
+  },
+  {
+    "id": "biome_tourist",
+    "tab": "collection",
+    "parent": "first_entry",
+    "title": "Biome Tourist",
+    "description": "Discover all six biomes.",
+    "criteria": {
+      "type": "counter",
+      "counter": "codex:biomes",
+      "target": 6
+    },
+    "rewards": [
+      {
+        "type": "unlock_skin",
+        "id": "night_owl"
+      }
+    ]
+  },
+  {
+    "id": "four_floors_down",
+    "tab": "collection",
+    "parent": "biome_tourist",
+    "title": "Four Floors Down",
+    "description": "Discover all four layers.",
+    "criteria": {
+      "type": "counter",
+      "counter": "codex:layers",
+      "target": 4
+    },
+    "rewards": [
+      {
+        "type": "unlock_skin",
+        "id": "golden_hour"
+      }
+    ]
+  },
+  {
+    "id": "event_witness",
+    "tab": "collection",
+    "parent": "first_entry",
+    "title": "Event Witness",
+    "description": "See three different world events.",
+    "criteria": {
+      "type": "counter",
+      "counter": "codex:events",
+      "target": 3
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 500
+      }
+    ]
+  },
+  {
+    "id": "lucky_day",
+    "tab": "collection",
+    "parent": "rock_collector",
+    "title": "Lucky Day",
+    "description": "Mine 25 units of gold or ruby.",
+    "criteria": {
+      "type": "counter",
+      "counter": "rare_finds",
+      "target": 25
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 2000
+      }
+    ]
+  },
+  {
+    "id": "codex_complete",
+    "tab": "collection",
+    "parent": "rock_collector",
+    "title": "Codex Complete",
+    "description": "Discover 25 Journal entries.",
+    "criteria": {
+      "type": "counter",
+      "counter": "codex_entries",
+      "target": 25
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 10000
+      }
+    ]
+  },
+  {
+    "id": "cozy_hour",
+    "tab": "collection",
+    "parent": null,
+    "title": "Cozy Hour",
+    "description": "Play for one cozy hour.",
+    "criteria": {
+      "type": "counter",
+      "counter": "ticks_played",
+      "target": 36000
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 500
+      }
+    ]
+  },
+  {
+    "id": "rainy_day",
+    "tab": "collection",
+    "parent": "cozy_hour",
+    "title": "Rainy Day",
+    "description": "See rain on the surface.",
+    "criteria": {
+      "type": "counter",
+      "counter": "rain_seen",
+      "target": 1
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 300
+      }
+    ]
+  },
+  {
+    "id": "first_dig",
+    "tab": "mining",
+    "parent": null,
+    "title": "First Dig",
+    "description": "Mine your first ore.",
+    "criteria": {
+      "type": "counter",
+      "counter": "mined:any",
+      "target": 1
+    },
+    "rewards": [
+      {
+        "type": "unlock_ore",
+        "id": "coal"
+      },
+      {
+        "type": "unlock_function",
+        "id": "sell"
+      }
+    ]
+  },
+  {
+    "id": "coal_miner",
+    "tab": "mining",
+    "parent": "first_dig",
+    "title": "Coal Miner",
+    "description": "Mine 20 coal.",
+    "criteria": {
+      "type": "counter",
+      "counter": "mined:coal",
+      "target": 20
+    },
+    "rewards": [
+      {
+        "type": "unlock_ore",
+        "id": "copper"
+      }
+    ]
+  },
+  {
+    "id": "copper_age",
+    "tab": "mining",
+    "parent": "coal_miner",
+    "title": "Copper Age",
+    "description": "Mine 20 copper.",
+    "criteria": {
+      "type": "counter",
+      "counter": "mined:copper",
+      "target": 20
+    },
+    "rewards": [
+      {
+        "type": "unlock_ore",
+        "id": "iron"
+      },
+      {
+        "type": "unlock_skin",
+        "id": "copper_core"
+      }
+    ]
+  },
+  {
+    "id": "iron_will",
+    "tab": "mining",
+    "parent": "copper_age",
+    "title": "Iron Will",
+    "description": "Mine 20 iron.",
+    "criteria": {
+      "type": "counter",
+      "counter": "mined:iron",
+      "target": 20
+    },
+    "rewards": [
+      {
+        "type": "unlock_ore",
+        "id": "silver"
+      },
+      {
+        "type": "unlock_skin",
+        "id": "steel_walker"
+      }
+    ]
+  },
+  {
+    "id": "silver_lining",
+    "tab": "mining",
+    "parent": "iron_will",
+    "title": "Silver Lining",
+    "description": "Mine 20 silver.",
+    "criteria": {
+      "type": "counter",
+      "counter": "mined:silver",
+      "target": 20
+    },
+    "rewards": [
+      {
+        "type": "unlock_ore",
+        "id": "gold"
+      }
+    ]
+  },
+  {
+    "id": "gold_rush",
+    "tab": "mining",
+    "parent": "silver_lining",
+    "title": "Gold Rush",
+    "description": "Mine 10 gold.",
+    "criteria": {
+      "type": "counter",
+      "counter": "mined:gold",
+      "target": 10
+    },
+    "rewards": [
+      {
+        "type": "unlock_ore",
+        "id": "ruby"
+      },
+      {
+        "type": "unlock_skin",
+        "id": "golden_hauler"
+      },
+      {
+        "type": "unlock_example",
+        "id": "06_farm_ruby"
+      }
+    ]
+  },
+  {
+    "id": "know_your_limits",
+    "tab": "mining",
+    "parent": "coal_miner",
+    "title": "Know Your Limits",
+    "description": "Try to mine an ore that is too hard.",
+    "criteria": {
+      "type": "counter",
+      "counter": "fail:tool_too_weak",
+      "target": 1
+    },
+    "rewards": [
+      {
+        "type": "unlock_function",
+        "id": "inspect"
+      }
+    ]
+  },
+  {
+    "id": "appraiser",
+    "tab": "mining",
+    "parent": "coal_miner",
+    "title": "Appraiser",
+    "description": "Mine three different ores.",
+    "criteria": {
+      "type": "counter",
+      "counter": "unique_ores_mined",
+      "target": 3
+    },
+    "rewards": [
+      {
+        "type": "unlock_function",
+        "id": "ore_info"
+      }
+    ]
+  },
+  {
+    "id": "patience",
+    "tab": "mining",
+    "parent": "first_dig",
+    "title": "Patience",
+    "description": "See a mined tile regenerate.",
+    "criteria": {
+      "type": "counter",
+      "counter": "regens",
+      "target": 1
+    },
+    "rewards": [
+      {
+        "type": "unlock_function",
+        "id": "wait"
+      },
+      {
+        "type": "unlock_example",
+        "id": "07_regen_cycle"
+      }
+    ]
+  },
+  {
+    "id": "lucky_strike",
+    "tab": "mining",
+    "parent": "copper_age",
+    "title": "Lucky Strike",
+    "description": "Succeed five mining attempts in a row.",
+    "criteria": {
+      "type": "counter",
+      "counter": "streak",
+      "target": 5
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 150
+      }
+    ]
+  },
+  {
+    "id": "unlucky",
+    "tab": "mining",
+    "parent": "copper_age",
+    "title": "Better Luck Next Time",
+    "description": "Miss eight mining attempts in a row.",
+    "criteria": {
+      "type": "counter",
+      "counter": "fail_streak",
+      "target": 8
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 25
+      }
+    ]
+  },
+  {
+    "id": "ruby_hunter",
+    "tab": "mining",
+    "parent": "gold_rush",
+    "title": "Ruby Hunter",
+    "description": "Mine a ruby.",
+    "criteria": {
+      "type": "counter",
+      "counter": "mined:ruby",
+      "target": 1
+    },
+    "rewards": [
+      {
+        "type": "unlock_skin",
+        "id": "ruby_runner"
+      },
+      {
+        "type": "money",
+        "amount": 1000
+      }
+    ]
+  },
+  {
+    "id": "completionist",
+    "tab": "mining",
+    "parent": "ruby_hunter",
+    "title": "Completionist",
+    "description": "Mine all seven ores.",
+    "criteria": {
+      "type": "counter",
+      "counter": "unique_ores_mined",
+      "target": 7
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 2000
+      }
+    ]
+  },
+  {
+    "id": "first_sale",
+    "tab": "business",
+    "parent": null,
+    "title": "First Sale",
+    "description": "Sell ore for money.",
+    "criteria": {
+      "type": "counter",
+      "counter": "sales",
+      "target": 1
+    },
+    "rewards": [
+      {
+        "type": "unlock_function",
+        "id": "buy_upgrade"
+      },
+      {
+        "type": "unlock_upgrade",
+        "id": "backpack"
+      },
+      {
+        "type": "unlock_example",
+        "id": "02_sweep_and_sell"
+      }
+    ]
+  },
+  {
+    "id": "pocket_change",
+    "tab": "business",
+    "parent": "first_sale",
+    "title": "Pocket Change",
+    "description": "Earn 100 money from selling ore.",
+    "criteria": {
+      "type": "counter",
+      "counter": "money_earned",
+      "target": 100
+    },
+    "rewards": [
+      {
+        "type": "unlock_upgrade",
+        "id": "pickaxe"
+      }
+    ]
+  },
+  {
+    "id": "investor",
+    "tab": "business",
+    "parent": "pocket_change",
+    "title": "Investor",
+    "description": "Earn 1000 money from selling ore.",
+    "criteria": {
+      "type": "counter",
+      "counter": "money_earned",
+      "target": 1000
+    },
+    "rewards": [
+      {
+        "type": "unlock_upgrade",
+        "id": "motor"
+      },
+      {
+        "type": "unlock_upgrade",
+        "id": "scanner"
+      }
+    ]
+  },
+  {
+    "id": "tycoon",
+    "tab": "business",
+    "parent": "investor",
+    "title": "Tycoon",
+    "description": "Earn 10000 money from selling ore.",
+    "criteria": {
+      "type": "counter",
+      "counter": "money_earned",
+      "target": 10000
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 500
+      }
+    ]
+  },
+  {
+    "id": "big_haul",
+    "tab": "business",
+    "parent": "first_sale",
+    "title": "Big Haul",
+    "description": "Earn 100 money in a single sale.",
+    "criteria": {
+      "type": "counter",
+      "counter": "largest_sale",
+      "target": 100
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 100
+      }
+    ]
+  },
+  {
+    "id": "wholesale",
+    "tab": "business",
+    "parent": "big_haul",
+    "title": "Wholesale",
+    "description": "Earn 1000 money in a single sale.",
+    "criteria": {
+      "type": "counter",
+      "counter": "largest_sale",
+      "target": 1000
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 500
+      }
+    ]
+  },
+  {
+    "id": "diversified",
+    "tab": "business",
+    "parent": "first_sale",
+    "title": "Diversified Portfolio",
+    "description": "Sell four different ores at once.",
+    "criteria": {
+      "type": "counter",
+      "counter": "ores_in_one_sale",
+      "target": 4
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 200
+      }
+    ]
+  },
+  {
+    "id": "upgrader",
+    "tab": "business",
+    "parent": "pocket_change",
+    "title": "Upgrade Addict",
+    "description": "Buy five upgrade levels.",
+    "criteria": {
+      "type": "counter",
+      "counter": "upgrades_bought",
+      "target": 5
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 300
+      }
+    ]
+  },
+  {
+    "id": "far_from_home",
+    "tab": "explorer",
+    "parent": null,
+    "title": "Far From Home",
+    "description": "Reach distance 20 from the base.",
+    "criteria": {
+      "type": "counter",
+      "counter": "max_distance",
+      "target": 20
+    },
+    "rewards": [
+      {
+        "type": "unlock_function",
+        "id": "distance"
+      }
+    ]
+  },
+  {
+    "id": "deep_diver",
+    "tab": "explorer",
+    "parent": "far_from_home",
+    "title": "Deep Diver",
+    "description": "Reach distance 40 from the base.",
+    "criteria": {
+      "type": "counter",
+      "counter": "max_distance",
+      "target": 40
+    },
+    "rewards": [
+      {
+        "type": "unlock_function",
+        "id": "biome"
+      },
+      {
+        "type": "unlock_example",
+        "id": "04_explorer_spiral"
+      }
+    ]
+  },
+  {
+    "id": "crystal_hunter",
+    "tab": "explorer",
+    "parent": "deep_diver",
+    "title": "Crystal Hunter",
+    "description": "Visit the Crystal Caverns.",
+    "criteria": {
+      "type": "counter",
+      "counter": "biome:crystal_caverns",
+      "target": 1
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 500
+      }
+    ]
+  },
+  {
+    "id": "cartographer",
+    "tab": "explorer",
+    "parent": "deep_diver",
+    "title": "Cartographer",
+    "description": "Visit three different biomes.",
+    "criteria": {
+      "type": "counter",
+      "counter": "biomes_visited",
+      "target": 3
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 300
+      }
+    ]
+  },
+  {
+    "id": "marathon",
+    "tab": "explorer",
+    "parent": "far_from_home",
+    "title": "Marathon",
+    "description": "Move 2000 tiles.",
+    "criteria": {
+      "type": "counter",
+      "counter": "tiles_moved",
+      "target": 2000
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 300
+      }
+    ]
+  },
+  {
+    "id": "sampler",
+    "tab": "data",
+    "parent": null,
+    "title": "Sampler",
+    "description": "Make 100 attempts on coal.",
+    "criteria": {
+      "type": "counter",
+      "counter": "attempts:coal",
+      "target": 100
+    },
+    "rewards": [
+      {
+        "type": "unlock_function",
+        "id": "submit_estimate"
+      },
+      {
+        "type": "unlock_example",
+        "id": "05_probability_lab"
+      }
+    ]
+  },
+  {
+    "id": "calibrated",
+    "tab": "data",
+    "parent": "sampler",
+    "title": "Calibrated",
+    "description": "Submit a good estimate.",
+    "criteria": {
+      "type": "counter",
+      "counter": "good_estimates",
+      "target": 1
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 250
+      }
+    ]
+  },
+  {
+    "id": "well_calibrated",
+    "tab": "data",
+    "parent": "calibrated",
+    "title": "Well Calibrated",
+    "description": "Submit four good estimates.",
+    "criteria": {
+      "type": "counter",
+      "counter": "good_estimates",
+      "target": 4
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 1000
+      }
+    ]
+  },
+  {
+    "id": "big_numbers",
+    "tab": "data",
+    "parent": "sampler",
+    "title": "Law of Large Numbers",
+    "description": "Make 2000 mining attempts.",
+    "criteria": {
+      "type": "counter",
+      "counter": "attempts:any",
+      "target": 2000
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 400
+      }
+    ]
+  },
+  {
+    "id": "storage_unit",
+    "tab": "trading",
+    "parent": null,
+    "title": "Storage Unit",
+    "description": "Sell ore five times.",
+    "criteria": {
+      "type": "counter",
+      "counter": "sales",
+      "target": 5
+    },
+    "rewards": [
+      {
+        "type": "unlock_feature",
+        "id": "warehouse"
+      },
+      {
+        "type": "unlock_function",
+        "id": "unload"
+      },
+      {
+        "type": "unlock_function",
+        "id": "stock"
+      },
+      {
+        "type": "unlock_function",
+        "id": "sell_stock"
+      },
+      {
+        "type": "unlock_upgrade",
+        "id": "warehouse"
+      }
+    ]
+  },
+  {
+    "id": "market_watcher",
+    "tab": "trading",
+    "parent": "storage_unit",
+    "title": "Market Watcher",
+    "description": "Unload a miner into the warehouse three times.",
+    "criteria": {
+      "type": "counter",
+      "counter": "unloads",
+      "target": 3
+    },
+    "rewards": [
+      {
+        "type": "unlock_feature",
+        "id": "market"
+      },
+      {
+        "type": "unlock_function",
+        "id": "price"
+      },
+      {
+        "type": "unlock_function",
+        "id": "prices"
+      }
+    ]
+  },
+  {
+    "id": "chartist",
+    "tab": "trading",
+    "parent": "market_watcher",
+    "title": "Chartist",
+    "description": "Read the market price 25 times.",
+    "criteria": {
+      "type": "counter",
+      "counter": "api:price",
+      "target": 25
+    },
+    "rewards": [
+      {
+        "type": "unlock_function",
+        "id": "price_history"
+      },
+      {
+        "type": "unlock_module",
+        "id": "bisect"
+      }
+    ]
+  },
+  {
+    "id": "sell_high",
+    "tab": "trading",
+    "parent": "market_watcher",
+    "title": "Sell High",
+    "description": "Sell 20 items while the market index is at least 1.25.",
+    "criteria": {
+      "type": "counter",
+      "counter": "sold_high",
+      "target": 20
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 500
+      }
+    ]
+  },
+  {
+    "id": "hoarder",
+    "tab": "trading",
+    "parent": "storage_unit",
+    "title": "Hoarder",
+    "description": "Store 300 items in the warehouse.",
+    "criteria": {
+      "type": "counter",
+      "counter": "warehouse_peak",
+      "target": 300
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 300
+      }
+    ]
+  },
+  {
+    "id": "trend_follower",
+    "tab": "trading",
+    "parent": "chartist",
+    "title": "Trend Follower",
+    "description": "Read the price history 20 times.",
+    "criteria": {
+      "type": "counter",
+      "counter": "api:price_history",
+      "target": 20
+    },
+    "rewards": [
+      {
+        "type": "unlock_module",
+        "id": "operator"
+      },
+      {
+        "type": "unlock_example",
+        "id": "09_market_watcher"
+      },
+      {
+        "type": "unlock_example",
+        "id": "15_price_forecast"
+      }
+    ]
+  },
+  {
+    "id": "first_order",
+    "tab": "trading",
+    "parent": "storage_unit",
+    "title": "First Order",
+    "description": "Earn 2000 money from sales.",
+    "criteria": {
+      "type": "counter",
+      "counter": "money_earned",
+      "target": 2000
+    },
+    "rewards": [
+      {
+        "type": "unlock_feature",
+        "id": "contracts"
+      },
+      {
+        "type": "unlock_function",
+        "id": "contracts"
+      },
+      {
+        "type": "unlock_function",
+        "id": "deliver"
+      },
+      {
+        "type": "unlock_upgrade",
+        "id": "contract_board"
+      }
+    ]
+  },
+  {
+    "id": "contract_runner",
+    "tab": "trading",
+    "parent": "first_order",
+    "title": "Contract Runner",
+    "description": "Complete three delivery contracts.",
+    "criteria": {
+      "type": "counter",
+      "counter": "contracts_done",
+      "target": 3
+    },
+    "rewards": [
+      {
+        "type": "unlock_example",
+        "id": "11_contract_runner"
+      }
+    ]
+  },
+  {
+    "id": "big_client",
+    "tab": "trading",
+    "parent": "contract_runner",
+    "title": "Big Client",
+    "description": "Earn 20000 money from contracts.",
+    "criteria": {
+      "type": "counter",
+      "counter": "contract_reward_total",
+      "target": 20000
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 2500
+      }
+    ]
+  },
+  {
+    "id": "corporate_favorite",
+    "tab": "trading",
+    "parent": "contract_runner",
+    "title": "Corporate Favorite",
+    "description": "Complete fifteen delivery contracts.",
+    "criteria": {
+      "type": "counter",
+      "counter": "contracts_done",
+      "target": 15
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 4000
+      }
+    ]
+  },
+  {
+    "id": "market_master",
+    "tab": "trading",
+    "parent": "sell_high",
+    "title": "Market Master",
+    "description": "Earn 50000 money from sales.",
+    "criteria": {
+      "type": "counter",
+      "counter": "money_earned",
+      "target": 50000
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 5000
+      }
+    ]
+  },
+  {
+    "id": "smelter",
+    "tab": "industry",
+    "parent": null,
+    "title": "Smelter",
+    "description": "Mine 30 copper.",
+    "criteria": {
+      "type": "counter",
+      "counter": "mined:copper",
+      "target": 30
+    },
+    "rewards": [
+      {
+        "type": "unlock_feature",
+        "id": "refinery"
+      },
+      {
+        "type": "unlock_function",
+        "id": "recipes"
+      },
+      {
+        "type": "unlock_function",
+        "id": "refine"
+      },
+      {
+        "type": "unlock_function",
+        "id": "refinery"
+      },
+      {
+        "type": "unlock_recipe",
+        "id": "copper_bar"
+      },
+      {
+        "type": "unlock_upgrade",
+        "id": "furnace"
+      }
+    ]
+  },
+  {
+    "id": "iron_works",
+    "tab": "industry",
+    "parent": "smelter",
+    "title": "Iron Works",
+    "description": "Refine five copper bars.",
+    "criteria": {
+      "type": "counter",
+      "counter": "recipe:copper_bar",
+      "target": 5
+    },
+    "rewards": [
+      {
+        "type": "unlock_recipe",
+        "id": "iron_bar"
+      }
+    ]
+  },
+  {
+    "id": "steel_age",
+    "tab": "industry",
+    "parent": "iron_works",
+    "title": "Steel Age",
+    "description": "Refine five iron bars.",
+    "criteria": {
+      "type": "counter",
+      "counter": "recipe:iron_bar",
+      "target": 5
+    },
+    "rewards": [
+      {
+        "type": "unlock_recipe",
+        "id": "steel_bar"
+      }
+    ]
+  },
+  {
+    "id": "silversmith",
+    "tab": "industry",
+    "parent": "iron_works",
+    "title": "Silversmith",
+    "description": "Mine 10 silver.",
+    "criteria": {
+      "type": "counter",
+      "counter": "mined:silver",
+      "target": 10
+    },
+    "rewards": [
+      {
+        "type": "unlock_recipe",
+        "id": "silver_bar"
+      }
+    ]
+  },
+  {
+    "id": "goldsmith",
+    "tab": "industry",
+    "parent": "silversmith",
+    "title": "Goldsmith",
+    "description": "Mine 10 gold.",
+    "criteria": {
+      "type": "counter",
+      "counter": "mined:gold",
+      "target": 10
+    },
+    "rewards": [
+      {
+        "type": "unlock_recipe",
+        "id": "gold_bar"
+      }
+    ]
+  },
+  {
+    "id": "lapidary",
+    "tab": "industry",
+    "parent": "goldsmith",
+    "title": "Lapidary",
+    "description": "Mine five rubies.",
+    "criteria": {
+      "type": "counter",
+      "counter": "mined:ruby",
+      "target": 5
+    },
+    "rewards": [
+      {
+        "type": "unlock_recipe",
+        "id": "cut_ruby"
+      }
+    ]
+  },
+  {
+    "id": "bar_factory",
+    "tab": "industry",
+    "parent": "steel_age",
+    "title": "Bar Factory",
+    "description": "Produce 50 refined bars.",
+    "criteria": {
+      "type": "counter",
+      "counter": "bars_made",
+      "target": 50
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 1500
+      }
+    ]
+  },
+  {
+    "id": "production_line",
+    "tab": "industry",
+    "parent": "steel_age",
+    "title": "Production Line",
+    "description": "Start 30 refinery jobs.",
+    "criteria": {
+      "type": "counter",
+      "counter": "api:refine",
+      "target": 30
+    },
+    "rewards": [
+      {
+        "type": "unlock_example",
+        "id": "10_refine_everything"
+      }
+    ]
+  },
+  {
+    "id": "second_pair_of_hands",
+    "tab": "fleet",
+    "parent": null,
+    "title": "Second Pair of Hands",
+    "description": "Earn 3000 money from sales.",
+    "criteria": {
+      "type": "counter",
+      "counter": "money_earned",
+      "target": 3000
+    },
+    "rewards": [
+      {
+        "type": "unlock_feature",
+        "id": "miners"
+      },
+      {
+        "type": "unlock_function",
+        "id": "miner_id"
+      },
+      {
+        "type": "unlock_function",
+        "id": "miners"
+      },
+      {
+        "type": "unlock_function",
+        "id": "spawn_miner"
+      },
+      {
+        "type": "unlock_function",
+        "id": "kill_miner"
+      },
+      {
+        "type": "unlock_function",
+        "id": "assign"
+      },
+      {
+        "type": "unlock_upgrade",
+        "id": "miner_bay"
+      }
+    ]
+  },
+  {
+    "id": "first_miner",
+    "tab": "fleet",
+    "parent": "second_pair_of_hands",
+    "title": "Teamwork",
+    "description": "Spawn your first miner.",
+    "criteria": {
+      "type": "counter",
+      "counter": "miners_spawned",
+      "target": 1
+    },
+    "rewards": [
+      {
+        "type": "unlock_function",
+        "id": "shared_get"
+      },
+      {
+        "type": "unlock_function",
+        "id": "shared_set"
+      },
+      {
+        "type": "unlock_example",
+        "id": "12_two_miners"
+      }
+    ]
+  },
+  {
+    "id": "small_fleet",
+    "tab": "fleet",
+    "parent": "first_miner",
+    "title": "Small Fleet",
+    "description": "Have three miners alive at once.",
+    "criteria": {
+      "type": "counter",
+      "counter": "max_miners_alive",
+      "target": 3
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 1000
+      }
+    ]
+  },
+  {
+    "id": "swarm",
+    "tab": "fleet",
+    "parent": "small_fleet",
+    "title": "Swarm",
+    "description": "Have five miners alive at once.",
+    "criteria": {
+      "type": "counter",
+      "counter": "max_miners_alive",
+      "target": 5
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 3000
+      }
+    ]
+  },
+  {
+    "id": "message_board",
+    "tab": "fleet",
+    "parent": "first_miner",
+    "title": "Message Board",
+    "description": "Write to the shared store 50 times.",
+    "criteria": {
+      "type": "counter",
+      "counter": "api:shared_set",
+      "target": 50
+    },
+    "rewards": [
+      {
+        "type": "unlock_example",
+        "id": "16_fleet_manager"
+      }
+    ]
+  },
+  {
+    "id": "inheritance",
+    "tab": "fleet",
+    "parent": "first_miner",
+    "title": "Inheritance",
+    "description": "Write a script that uses inheritance.",
+    "criteria": {
+      "type": "script_feature",
+      "feature": "uses_inheritance"
+    },
+    "rewards": [
+      {
+        "type": "unlock_module",
+        "id": "abc"
+      },
+      {
+        "type": "unlock_module",
+        "id": "enum"
+      },
+      {
+        "type": "unlock_example",
+        "id": "13_worker_classes"
+      }
+    ]
+  },
+  {
+    "id": "news_reader",
+    "tab": "explorer",
+    "parent": "far_from_home",
+    "title": "News Reader",
+    "description": "See three world events.",
+    "criteria": {
+      "type": "counter",
+      "counter": "events_started",
+      "target": 3
+    },
+    "rewards": [
+      {
+        "type": "unlock_function",
+        "id": "events"
+      }
+    ]
+  },
+  {
+    "id": "prospector",
+    "tab": "explorer",
+    "parent": "news_reader",
+    "title": "Prospector",
+    "description": "Mine 10 items inside rich veins.",
+    "criteria": {
+      "type": "counter",
+      "counter": "rich_vein_mined",
+      "target": 10
+    },
+    "rewards": [
+      {
+        "type": "unlock_example",
+        "id": "14_event_hunter"
+      },
+      {
+        "type": "money",
+        "amount": 400
+      }
+    ]
+  },
+  {
+    "id": "stuck_in_the_mud",
+    "tab": "explorer",
+    "parent": "news_reader",
+    "title": "Stuck in the Mud",
+    "description": "Make 20 moves in slow zones.",
+    "criteria": {
+      "type": "counter",
+      "counter": "slow_zone_moves",
+      "target": 20
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 200
+      }
+    ]
+  },
+  {
+    "id": "out_of_juice",
+    "tab": "engineering",
+    "parent": null,
+    "title": "Out of Juice",
+    "description": "Run out of energy while trying to act.",
+    "criteria": {
+      "type": "counter",
+      "counter": "fail:low_energy",
+      "target": 1
+    },
+    "rewards": [
+      {
+        "type": "unlock_function",
+        "id": "battery"
+      },
+      {
+        "type": "unlock_function",
+        "id": "charge"
+      },
+      {
+        "type": "unlock_function",
+        "id": "energy_cost"
+      },
+      {
+        "type": "unlock_upgrade",
+        "id": "battery"
+      }
+    ]
+  },
+  {
+    "id": "power_user",
+    "tab": "engineering",
+    "parent": "out_of_juice",
+    "title": "Power User",
+    "description": "Spend 5000 energy.",
+    "criteria": {
+      "type": "counter",
+      "counter": "energy_used",
+      "target": 5000
+    },
+    "rewards": [
+      {
+        "type": "unlock_module",
+        "id": "json"
+      },
+      {
+        "type": "unlock_example",
+        "id": "17_energy_budget"
+      }
+    ]
+  },
+  {
+    "id": "first_charge",
+    "tab": "engineering",
+    "parent": "out_of_juice",
+    "title": "Plugged In",
+    "description": "Charge your battery five times.",
+    "criteria": {
+      "type": "counter",
+      "counter": "charges",
+      "target": 5
+    },
+    "rewards": [
+      {
+        "type": "unlock_upgrade",
+        "id": "charger"
+      }
+    ]
+  },
+  {
+    "id": "rescued",
+    "tab": "engineering",
+    "parent": "out_of_juice",
+    "title": "Call a Tow",
+    "description": "Get rescued after running out of energy.",
+    "criteria": {
+      "type": "counter",
+      "counter": "rescues",
+      "target": 1
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 100
+      }
+    ]
+  },
+  {
+    "id": "efficiency_expert",
+    "tab": "engineering",
+    "parent": "power_user",
+    "title": "Efficiency Expert",
+    "description": "Check the energy cost of an action 50 times.",
+    "criteria": {
+      "type": "counter",
+      "counter": "api:energy_cost",
+      "target": 50
+    },
+    "rewards": [
+      {
+        "type": "unlock_example",
+        "id": "21_night_shift"
+      }
+    ]
+  },
+  {
+    "id": "traffic_jam",
+    "tab": "engineering",
+    "parent": null,
+    "title": "Traffic Jam",
+    "description": "Wait 50 ticks in the dock queue.",
+    "criteria": {
+      "type": "counter",
+      "counter": "dock_wait_ticks",
+      "target": 50
+    },
+    "rewards": [
+      {
+        "type": "unlock_function",
+        "id": "dock_free"
+      },
+      {
+        "type": "unlock_function",
+        "id": "dock_rate"
+      },
+      {
+        "type": "unlock_upgrade",
+        "id": "dock"
+      }
+    ]
+  },
+  {
+    "id": "dock_master",
+    "tab": "engineering",
+    "parent": "traffic_jam",
+    "title": "Dock Master",
+    "description": "Have the dock serve 2000 units.",
+    "criteria": {
+      "type": "counter",
+      "counter": "dock_units",
+      "target": 2000
+    },
+    "rewards": [
+      {
+        "type": "unlock_example",
+        "id": "20_dock_etiquette"
+      },
+      {
+        "type": "money",
+        "amount": 500
+      }
+    ]
+  },
+  {
+    "id": "deep_ambition",
+    "tab": "depths",
+    "parent": null,
+    "title": "Deep Ambition",
+    "description": "Earn 8000 money from selling ore.",
+    "criteria": {
+      "type": "counter",
+      "counter": "money_earned",
+      "target": 8000
+    },
+    "rewards": [
+      {
+        "type": "unlock_function",
+        "id": "layer"
+      },
+      {
+        "type": "unlock_function",
+        "id": "layers"
+      },
+      {
+        "type": "unlock_function",
+        "id": "descend"
+      },
+      {
+        "type": "unlock_function",
+        "id": "ascend"
+      },
+      {
+        "type": "unlock_upgrade",
+        "id": "shaft"
+      }
+    ]
+  },
+  {
+    "id": "first_descent",
+    "tab": "depths",
+    "parent": "deep_ambition",
+    "title": "First Descent",
+    "description": "Reach the first underground layer.",
+    "criteria": {
+      "type": "counter",
+      "counter": "max_layer",
+      "target": 1
+    },
+    "rewards": [
+      {
+        "type": "unlock_example",
+        "id": "18_go_deep"
+      },
+      {
+        "type": "money",
+        "amount": 300
+      }
+    ]
+  },
+  {
+    "id": "galleries_veteran",
+    "tab": "depths",
+    "parent": "first_descent",
+    "title": "Gallery Veteran",
+    "description": "Mine 100 units on layer 1.",
+    "criteria": {
+      "type": "counter",
+      "counter": "mined_layer:1",
+      "target": 100
+    },
+    "rewards": [
+      {
+        "type": "unlock_module",
+        "id": "copy"
+      },
+      {
+        "type": "money",
+        "amount": 500
+      }
+    ]
+  },
+  {
+    "id": "feel_the_heat",
+    "tab": "depths",
+    "parent": "first_descent",
+    "title": "Feel the Heat",
+    "description": "Reach the deep level.",
+    "criteria": {
+      "type": "counter",
+      "counter": "max_layer",
+      "target": 2
+    },
+    "rewards": [
+      {
+        "type": "unlock_function",
+        "id": "temperature"
+      },
+      {
+        "type": "unlock_function",
+        "id": "cool"
+      },
+      {
+        "type": "unlock_function",
+        "id": "climate"
+      },
+      {
+        "type": "unlock_upgrade",
+        "id": "cooling"
+      },
+      {
+        "type": "unlock_upgrade",
+        "id": "ventilation"
+      }
+    ]
+  },
+  {
+    "id": "cool_head",
+    "tab": "depths",
+    "parent": "feel_the_heat",
+    "title": "Cool Head",
+    "description": "Reach a temperature of 80 without overheating.",
+    "criteria": {
+      "type": "counter",
+      "counter": "peak_temp",
+      "target": 80
+    },
+    "rewards": [
+      {
+        "type": "unlock_example",
+        "id": "19_climate_watch"
+      }
+    ]
+  },
+  {
+    "id": "meltdown",
+    "tab": "depths",
+    "parent": "feel_the_heat",
+    "title": "Meltdown",
+    "description": "Overheat a miner.",
+    "criteria": {
+      "type": "counter",
+      "counter": "overheats",
+      "target": 1
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 150
+      }
+    ]
+  },
+  {
+    "id": "deep_miner",
+    "tab": "depths",
+    "parent": "feel_the_heat",
+    "title": "Deep Miner",
+    "description": "Mine 200 units on layer 2.",
+    "criteria": {
+      "type": "counter",
+      "counter": "mined_layer:2",
+      "target": 200
+    },
+    "rewards": [
+      {
+        "type": "money",
+        "amount": 1500
+      }
+    ]
+  },
+  {
+    "id": "fresh_air",
+    "tab": "depths",
+    "parent": "feel_the_heat",
+    "title": "Fresh Air",
+    "description": "Have three miners in hot layers at once.",
+    "criteria": {
+      "type": "counter",
+      "counter": "peak_deep_miners",
+      "target": 3
+    },
+    "rewards": [
+      {
+        "type": "unlock_example",
+        "id": "23_vent_manager"
+      }
+    ]
+  },
+  {
+    "id": "abyss_gazer",
+    "tab": "depths",
+    "parent": "deep_miner",
+    "title": "Into the Abyss",
+    "description": "Reach the abyssal rock layer.",
+    "criteria": {
+      "type": "counter",
+      "counter": "max_layer",
+      "target": 3
+    },
+    "rewards": [
+      {
+        "type": "unlock_example",
+        "id": "22_layer_prospector"
+      }
+    ]
+  },
+  {
+    "id": "abyssal_haul",
+    "tab": "depths",
+    "parent": "abyss_gazer",
+    "title": "Abyssal Haul",
+    "description": "Mine 100 units on layer 3.",
+    "criteria": {
+      "type": "counter",
+      "counter": "mined_layer:3",
+      "target": 100
+    },
+    "rewards": [
+      {
+        "type": "unlock_example",
+        "id": "24_full_automation"
+      },
+      {
+        "type": "money",
+        "amount": 5000
+      }
+    ]
+  }
+]

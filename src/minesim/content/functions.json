@@ -1,0 +1,425 @@
+[
+  {
+    "name": "move",
+    "signature": "move(direction)",
+    "doc": "Move one tile in the given direction.",
+    "category": "movement",
+    "unlocked_by": null,
+    "cost": "4 ticks (less with the motor upgrade)",
+    "example": "move(East)"
+  },
+  {
+    "name": "mine",
+    "signature": "mine()",
+    "doc": "Mine the tile the miner stands on. Returns a dict with ok, and reason or ore when relevant.",
+    "category": "mining",
+    "unlocked_by": null,
+    "cost": "ceil(hardness * 3 / tool power) ticks",
+    "example": "result = mine()"
+  },
+  {
+    "name": "peek",
+    "signature": "peek()",
+    "doc": "Return the ore on the current tile, None if empty, or 'unknown' if the ore is locked.",
+    "category": "mining",
+    "unlocked_by": null,
+    "cost": "0 ticks",
+    "example": "ore = peek()"
+  },
+  {
+    "name": "position",
+    "signature": "position()",
+    "doc": "Return the miner position as (x, y).",
+    "category": "movement",
+    "unlocked_by": null,
+    "cost": "0 ticks",
+    "example": "x, y = position()"
+  },
+  {
+    "name": "battery",
+    "signature": "battery()",
+    "doc": "Return the miner battery as (energy, capacity).",
+    "category": "energy",
+    "unlocked_by": "out_of_juice",
+    "cost": "0 ticks",
+    "example": "energy, capacity = battery()"
+  },
+  {
+    "name": "charge",
+    "signature": "charge()",
+    "doc": "Recharge the battery on a base or shaft station and return {ok, energy, capacity, charged}.",
+    "category": "energy",
+    "unlocked_by": "out_of_juice",
+    "cost": "ceil(missing energy / charge rate) ticks",
+    "example": "charge()"
+  },
+  {
+    "name": "energy_cost",
+    "signature": "energy_cost(action, arg=None)",
+    "doc": "Return the energy an action would cost right now. For 'scan', arg is the radius; for 'mine' the ore under the miner is used.",
+    "category": "energy",
+    "unlocked_by": "out_of_juice",
+    "cost": "0 ticks",
+    "example": "energy_cost('mine')"
+  },
+  {
+    "name": "temperature",
+    "signature": "temperature()",
+    "doc": "Return the miner temperature as {ok, temperature, overheated, cooldown, layer, heat}.",
+    "category": "climate",
+    "unlocked_by": "feel_the_heat",
+    "cost": "0 ticks",
+    "example": "temperature()['temperature']"
+  },
+  {
+    "name": "cool",
+    "signature": "cool(target=30)",
+    "doc": "Cool down on a base or shaft station until the temperature reaches target.",
+    "category": "climate",
+    "unlocked_by": "feel_the_heat",
+    "cost": "ceil((temperature - target) / cool rate) ticks",
+    "example": "cool(30)"
+  },
+  {
+    "name": "climate",
+    "signature": "climate()",
+    "doc": "Return the layer climate as {layer, heat, airflow, miners_in_hot_layers, overload}.",
+    "category": "climate",
+    "unlocked_by": "feel_the_heat",
+    "cost": "0 ticks",
+    "example": "climate()['airflow']"
+  },
+  {
+    "name": "sell",
+    "signature": "sell()",
+    "doc": "Sell the whole inventory at the base and return the money gained. Waits for the shared surface dock.",
+    "category": "business",
+    "unlocked_by": "first_dig",
+    "cost": "ceil(units / dock rate) ticks at the base",
+    "example": "earned = sell()"
+  },
+  {
+    "name": "unload",
+    "signature": "unload()",
+    "doc": "Move the miner inventory into the base warehouse and return {moved, left}. Waits for the shared surface dock.",
+    "category": "business",
+    "unlocked_by": "storage_unit",
+    "cost": "ceil(units / dock rate) ticks at the base",
+    "example": "result = unload()"
+  },
+  {
+    "name": "dock_free",
+    "signature": "dock_free()",
+    "doc": "Return the surface dock status as {free, queue, eta}.",
+    "category": "business",
+    "unlocked_by": "traffic_jam",
+    "cost": "0 ticks",
+    "example": "status = dock_free()"
+  },
+  {
+    "name": "dock_rate",
+    "signature": "dock_rate()",
+    "doc": "Return how many inventory units the surface dock services per tick.",
+    "category": "business",
+    "unlocked_by": "traffic_jam",
+    "cost": "0 ticks",
+    "example": "rate = dock_rate()"
+  },
+  {
+    "name": "stock",
+    "signature": "stock()",
+    "doc": "Return the warehouse contents and capacity as {items, capacity, used, free}.",
+    "category": "business",
+    "unlocked_by": "storage_unit",
+    "cost": "0 ticks",
+    "example": "stock()['items']"
+  },
+  {
+    "name": "sell_stock",
+    "signature": "sell_stock(item, amount=None)",
+    "doc": "Sell items from the warehouse at market prices and return the money gained.",
+    "category": "business",
+    "unlocked_by": "storage_unit",
+    "cost": "2 ticks at the base",
+    "example": "earned = sell_stock('stone', 10)"
+  },
+  {
+    "name": "price",
+    "signature": "price(item)",
+    "doc": "Return the current market price of an unlocked item, or None.",
+    "category": "market",
+    "unlocked_by": "market_watcher",
+    "cost": "0 ticks",
+    "example": "price('stone')"
+  },
+  {
+    "name": "prices",
+    "signature": "prices()",
+    "doc": "Return a dict of current market prices for every unlocked item.",
+    "category": "market",
+    "unlocked_by": "market_watcher",
+    "cost": "0 ticks",
+    "example": "prices()['stone']"
+  },
+  {
+    "name": "price_history",
+    "signature": "price_history(item, n=50)",
+    "doc": "Return up to n recent price samples for an unlocked item, or None.",
+    "category": "market",
+    "unlocked_by": "chartist",
+    "cost": "0 ticks",
+    "example": "price_history('stone', 20)"
+  },
+  {
+    "name": "inventory",
+    "signature": "inventory()",
+    "doc": "Return the inventory as a dict of ore id to count.",
+    "category": "business",
+    "unlocked_by": "hello_miner",
+    "cost": "0 ticks",
+    "example": "items = inventory()"
+  },
+  {
+    "name": "scan",
+    "signature": "scan(radius)",
+    "doc": "Scan for ore within radius tiles. Returns a list of (dx, dy, ore_id) for non-empty tiles.",
+    "category": "mining",
+    "unlocked_by": "scout",
+    "cost": "1 + radius ticks (radius capped by the scanner)",
+    "example": "for dx, dy, ore in scan(2): ..."
+  },
+  {
+    "name": "stats",
+    "signature": "stats()",
+    "doc": "Return per-ore mining statistics as {ore: {'attempts': n, 'successes': m}}.",
+    "category": "mining",
+    "unlocked_by": "data_driven",
+    "cost": "0 ticks",
+    "example": "stats()['stone']"
+  },
+  {
+    "name": "buy_upgrade",
+    "signature": "buy_upgrade(upgrade_id)",
+    "doc": "Buy the next level of the given upgrade and return the new level.",
+    "category": "business",
+    "unlocked_by": "first_sale",
+    "cost": "0 ticks",
+    "example": "buy_upgrade('backpack')"
+  },
+  {
+    "name": "wait",
+    "signature": "wait(ticks)",
+    "doc": "Wait for ticks (1 to 600) without doing anything else.",
+    "category": "timing",
+    "unlocked_by": "patience",
+    "cost": "as many ticks as requested (1-600)",
+    "example": "wait(20)"
+  },
+  {
+    "name": "tick",
+    "signature": "tick()",
+    "doc": "Return the current game tick.",
+    "category": "timing",
+    "unlocked_by": "clockwork",
+    "cost": "0 ticks",
+    "example": "now = tick()"
+  },
+  {
+    "name": "events",
+    "signature": "events()",
+    "doc": "Return the active world events as dicts with kind, x, y, radius, ends_in, item and direction ('shortage' or 'glut' for market news). The exact price factor is never included.",
+    "category": "world",
+    "unlocked_by": "news_reader",
+    "cost": "0 ticks",
+    "example": "for event in events(): print(event['kind'])"
+  },
+  {
+    "name": "distance",
+    "signature": "distance()",
+    "doc": "Return the Chebyshev distance from the base at (0, 0).",
+    "category": "movement",
+    "unlocked_by": "far_from_home",
+    "cost": "0 ticks",
+    "example": "d = distance()"
+  },
+  {
+    "name": "layer",
+    "signature": "layer()",
+    "doc": "Return the index of the layer the miner is on (0 is the surface).",
+    "category": "world",
+    "unlocked_by": "deep_ambition",
+    "cost": "0 ticks",
+    "example": "here = layer()"
+  },
+  {
+    "name": "layers",
+    "signature": "layers()",
+    "doc": "Return the underground layers as a list of {index, name, accessible} dicts.",
+    "category": "world",
+    "unlocked_by": "deep_ambition",
+    "cost": "0 ticks",
+    "example": "for level in layers(): print(level['name'])"
+  },
+  {
+    "name": "descend",
+    "signature": "descend()",
+    "doc": "Descend one layer from a shaft station. Requires a deep enough shaft upgrade and returns {ok, layer, reason}.",
+    "category": "movement",
+    "unlocked_by": "deep_ambition",
+    "cost": "20 ticks",
+    "example": "result = descend()"
+  },
+  {
+    "name": "ascend",
+    "signature": "ascend()",
+    "doc": "Ascend one layer from a shaft station and return {ok, layer, reason}.",
+    "category": "movement",
+    "unlocked_by": "deep_ambition",
+    "cost": "20 ticks",
+    "example": "result = ascend()"
+  },
+  {
+    "name": "biome",
+    "signature": "biome()",
+    "doc": "Return the id of the biome under the miner.",
+    "category": "world",
+    "unlocked_by": "deep_diver",
+    "cost": "0 ticks",
+    "example": "here = biome()"
+  },
+  {
+    "name": "ore_info",
+    "signature": "ore_info(ore_id)",
+    "doc": "Return {id, name, tier, hardness, base_value, regen_ticks} for a known ore, or None when it is unknown or locked. The mining probability is never included.",
+    "category": "mining",
+    "unlocked_by": "appraiser",
+    "cost": "0 ticks",
+    "example": "info = ore_info('coal')"
+  },
+  {
+    "name": "inspect",
+    "signature": "inspect()",
+    "doc": "Return {ore, mineable, reason, regrows_in} for the current tile.",
+    "category": "mining",
+    "unlocked_by": "know_your_limits",
+    "cost": "0 ticks",
+    "example": "seen = inspect()"
+  },
+  {
+    "name": "submit_estimate",
+    "signature": "submit_estimate(ore_id, p)",
+    "doc": "Submit an estimate p for the mining probability of an ore after at least 100 attempts. Allows three submissions per ore and returns {ok, close}.",
+    "category": "data",
+    "unlocked_by": "sampler",
+    "cost": "0 ticks",
+    "example": "submit_estimate('coal', 0.9)"
+  },
+  {
+    "name": "recipes",
+    "signature": "recipes()",
+    "doc": "Return {recipe_id: {id, name, inputs, outputs, ticks, unlocked, unlocked_by}} for every refinery recipe.",
+    "category": "business",
+    "unlocked_by": "smelter",
+    "cost": "0 ticks",
+    "example": "bars = recipes()"
+  },
+  {
+    "name": "refine",
+    "signature": "refine(recipe_id, times=1)",
+    "doc": "Start a refinery job at the base. The inputs are consumed immediately; returns {ok, recipe, times, duration, finish_tick}.",
+    "category": "business",
+    "unlocked_by": "smelter",
+    "cost": "2 ticks",
+    "example": "refine('copper_bar', 2)"
+  },
+  {
+    "name": "refinery",
+    "signature": "refinery()",
+    "doc": "Return the running refinery jobs as a list of {recipe, times, ticks_left, progress, blocked, outputs}.",
+    "category": "business",
+    "unlocked_by": "smelter",
+    "cost": "0 ticks",
+    "example": "jobs = refinery()"
+  },
+  {
+    "name": "contracts",
+    "signature": "contracts()",
+    "doc": "Return the open delivery contracts as a list of {id, item, quantity, reward, deadline, ticks_left}.",
+    "category": "business",
+    "unlocked_by": "first_order",
+    "cost": "0 ticks",
+    "example": "board = contracts()"
+  },
+  {
+    "name": "deliver",
+    "signature": "deliver(contract_id)",
+    "doc": "Deliver a contract from the warehouse at the base and return the reward money.",
+    "category": "business",
+    "unlocked_by": "first_order",
+    "cost": "2 ticks",
+    "example": "paid = deliver(cid)"
+  },
+  {
+    "name": "miner_id",
+    "signature": "miner_id()",
+    "doc": "Return the id of the miner running this script.",
+    "category": "fleet",
+    "unlocked_by": "second_pair_of_hands",
+    "cost": "0 ticks",
+    "example": "me = miner_id()"
+  },
+  {
+    "name": "miners",
+    "signature": "miners()",
+    "doc": "Return the fleet as a list of {id, x, y, state, script, inventory_used} dicts.",
+    "category": "fleet",
+    "unlocked_by": "second_pair_of_hands",
+    "cost": "0 ticks",
+    "example": "for miner in miners(): print(miner['id'], miner['state'])"
+  },
+  {
+    "name": "spawn_miner",
+    "signature": "spawn_miner(script_name)",
+    "doc": "Buy a miner on the base and start script_name (a .py file in the scripts folder). Returns the new miner id or {ok: False, reason}.",
+    "category": "fleet",
+    "unlocked_by": "second_pair_of_hands",
+    "cost": "5 ticks plus the next miner cost",
+    "example": "worker = spawn_miner('worker.py')"
+  },
+  {
+    "name": "kill_miner",
+    "signature": "kill_miner(miner_id)",
+    "doc": "Stop the script of miner_id and remove that miner. Never removes miner 0. Returns True on success.",
+    "category": "fleet",
+    "unlocked_by": "second_pair_of_hands",
+    "cost": "0 ticks",
+    "example": "kill_miner(worker)"
+  },
+  {
+    "name": "assign",
+    "signature": "assign(miner_id, script_name)",
+    "doc": "Stop the current script of miner_id and start script_name instead.",
+    "category": "fleet",
+    "unlocked_by": "second_pair_of_hands",
+    "cost": "0 ticks",
+    "example": "assign(1, 'hauler.py')"
+  },
+  {
+    "name": "shared_get",
+    "signature": "shared_get(key, default=None)",
+    "doc": "Return the JSON value stored under key in the fleet-wide shared store, or default.",
+    "category": "fleet",
+    "unlocked_by": "first_miner",
+    "cost": "0 ticks",
+    "example": "goal = shared_get('goal', 0)"
+  },
+  {
+    "name": "shared_set",
+    "signature": "shared_set(key, value)",
+    "doc": "Store a JSON value under key in the fleet-wide shared store (max 64 keys, 40-character keys, 4 KB values).",
+    "category": "fleet",
+    "unlocked_by": "first_miner",
+    "cost": "0 ticks",
+    "example": "shared_set('goal', 20)"
+  }
+]

@@ -1,0 +1,62 @@
+[
+  {
+    "name": "math",
+    "unlocked_by": null
+  },
+  {
+    "name": "random",
+    "unlocked_by": "wanderer"
+  },
+  {
+    "name": "statistics",
+    "unlocked_by": "data_driven"
+  },
+  {
+    "name": "collections",
+    "unlocked_by": "custom_function"
+  },
+  {
+    "name": "heapq",
+    "unlocked_by": "custom_function"
+  },
+  {
+    "name": "itertools",
+    "unlocked_by": "import_it"
+  },
+  {
+    "name": "functools",
+    "unlocked_by": "one_liner"
+  },
+  {
+    "name": "dataclasses",
+    "unlocked_by": "own_class"
+  },
+  {
+    "name": "typing",
+    "unlocked_by": "safe_hands"
+  },
+  {
+    "name": "abc",
+    "unlocked_by": "inheritance"
+  },
+  {
+    "name": "enum",
+    "unlocked_by": "inheritance"
+  },
+  {
+    "name": "bisect",
+    "unlocked_by": "chartist"
+  },
+  {
+    "name": "operator",
+    "unlocked_by": "trend_follower"
+  },
+  {
+    "name": "json",
+    "unlocked_by": "power_user"
+  },
+  {
+    "name": "copy",
+    "unlocked_by": "galleries_veteran"
+  }
+]

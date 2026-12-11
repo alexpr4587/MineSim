@@ -1,0 +1,146 @@
+[
+  {
+    "id": "01_hello",
+    "title": "Hello, MineSim",
+    "file": "01_hello.py",
+    "unlocked_by": null
+  },
+  {
+    "id": "02_sweep_and_sell",
+    "title": "Sweep and Sell",
+    "file": "02_sweep_and_sell.py",
+    "unlocked_by": "first_sale"
+  },
+  {
+    "id": "03_ore_hunter",
+    "title": "Ore Hunter",
+    "file": "03_ore_hunter.py",
+    "unlocked_by": "scout"
+  },
+  {
+    "id": "04_explorer_spiral",
+    "title": "Explorer Spiral",
+    "file": "04_explorer_spiral.py",
+    "unlocked_by": "deep_diver"
+  },
+  {
+    "id": "05_probability_lab",
+    "title": "Probability Lab",
+    "file": "05_probability_lab.py",
+    "unlocked_by": "sampler"
+  },
+  {
+    "id": "06_farm_ruby",
+    "title": "Ruby Farm",
+    "file": "06_farm_ruby.py",
+    "unlocked_by": "gold_rush"
+  },
+  {
+    "id": "07_regen_cycle",
+    "title": "Regeneration Cycle",
+    "file": "07_regen_cycle.py",
+    "unlocked_by": "patience"
+  },
+  {
+    "id": "08_dataclass_logbook",
+    "title": "Dataclass Logbook",
+    "file": "08_dataclass_logbook.py",
+    "unlocked_by": "own_class"
+  },
+  {
+    "id": "09_market_watcher",
+    "title": "Market Watcher",
+    "file": "09_market_watcher.py",
+    "unlocked_by": "trend_follower"
+  },
+  {
+    "id": "10_refine_everything",
+    "title": "Refine Everything",
+    "file": "10_refine_everything.py",
+    "unlocked_by": "production_line"
+  },
+  {
+    "id": "11_contract_runner",
+    "title": "Contract Runner",
+    "file": "11_contract_runner.py",
+    "unlocked_by": "contract_runner"
+  },
+  {
+    "id": "12_two_miners",
+    "title": "Two Miners",
+    "file": "12_two_miners.py",
+    "unlocked_by": "first_miner"
+  },
+  {
+    "id": "13_worker_classes",
+    "title": "Worker Classes",
+    "file": "13_worker_classes.py",
+    "unlocked_by": "inheritance"
+  },
+  {
+    "id": "14_event_hunter",
+    "title": "Event Hunter",
+    "file": "14_event_hunter.py",
+    "unlocked_by": "prospector"
+  },
+  {
+    "id": "15_price_forecast",
+    "title": "Price Forecast",
+    "file": "15_price_forecast.py",
+    "unlocked_by": "trend_follower"
+  },
+  {
+    "id": "16_fleet_manager",
+    "title": "Fleet Manager",
+    "file": "16_fleet_manager.py",
+    "unlocked_by": "message_board"
+  },
+  {
+    "id": "17_energy_budget",
+    "title": "Energy Budget",
+    "file": "17_energy_budget.py",
+    "unlocked_by": "power_user"
+  },
+  {
+    "id": "18_go_deep",
+    "title": "Go Deep",
+    "file": "18_go_deep.py",
+    "unlocked_by": "first_descent"
+  },
+  {
+    "id": "19_climate_watch",
+    "title": "Climate Watch",
+    "file": "19_climate_watch.py",
+    "unlocked_by": "cool_head"
+  },
+  {
+    "id": "20_dock_etiquette",
+    "title": "Dock Etiquette",
+    "file": "20_dock_etiquette.py",
+    "unlocked_by": "dock_master"
+  },
+  {
+    "id": "21_night_shift",
+    "title": "Night Shift",
+    "file": "21_night_shift.py",
+    "unlocked_by": "efficiency_expert"
+  },
+  {
+    "id": "22_layer_prospector",
+    "title": "Layer Prospector",
+    "file": "22_layer_prospector.py",
+    "unlocked_by": "abyss_gazer"
+  },
+  {
+    "id": "23_vent_manager",
+    "title": "Vent Manager",
+    "file": "23_vent_manager.py",
+    "unlocked_by": "fresh_air"
+  },
+  {
+    "id": "24_full_automation",
+    "title": "Full Automation",
+    "file": "24_full_automation.py",
+    "unlocked_by": "abyssal_haul"
+  }
+]

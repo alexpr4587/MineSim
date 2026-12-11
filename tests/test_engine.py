@@ -6,7 +6,7 @@ import math
 
 import pytest
 
-from digscript.core.commands import (
+from minesim.core.commands import (
     BuyUpgrade,
     Inventory,
     Mine,
@@ -18,10 +18,10 @@ from digscript.core.commands import (
     Stats,
     Wait,
 )
-from digscript.core.content import load_content
-from digscript.core.direction import Direction
-from digscript.core.engine import AllUnlocked, GameEngine
-from digscript.core.events import (
+from minesim.core.content import load_content
+from minesim.core.direction import Direction
+from minesim.core.engine import AllUnlocked, GameEngine
+from minesim.core.events import (
     EventBus,
     MineAttempted,
     Moved,
@@ -30,8 +30,8 @@ from digscript.core.events import (
     TickAdvanced,
     UpgradeBought,
 )
-from digscript.core.miner import Miner
-from digscript.core.world import World, WorldGenerator
+from minesim.core.miner import Miner
+from minesim.core.world import World, WorldGenerator
 
 
 @pytest.fixture(scope="module")
@@ -304,6 +304,8 @@ def test_mining_probability_within_3_sigma(content, ore_id):
     miner.x, miner.y = _find_tile(world, ore_id)
     ore = content.get_ore(ore_id)
     miner.capacity = 10**9
+    miner.player_stats.battery_capacity = 10**9
+    miner.energy = 10**9
     attempts = 5000
     successes = 0
     for _ in range(attempts):
@@ -334,10 +336,19 @@ def test_sell_only_on_base_and_money(content):
     miner2.inventory = {"stone": 3, "coal": 2}
     sold = _submit(engine2, Sell())
     assert sold["ok"]
-    expected = 3 * content.get_ore("stone").base_value + 2 * content.get_ore("coal").base_value
+    expected = 0
+    for ore_id, count in sorted({"stone": 3, "coal": 2}.items()):
+        base = content.get_ore(ore_id).base_value
+        impact = 0.0
+        total = 0.0
+        for _ in range(count):
+            total += base * (1.0 - impact)
+            impact = min(content.config.impact_cap, impact + content.config.impact_per_unit)
+        expected += math.floor(total)
     assert sold["money"] == expected
     assert miner2.money == expected
     assert miner2.stats.total_earned == expected
+    assert sold["avg_index"] == 1.0
     assert miner2.stats.sales == 1
     assert miner2.inventory == {}
 
@@ -348,7 +359,9 @@ def test_sold_event(content):
     bus.subscribe(Sold, seen.append)
     miner.inventory = {"stone": 2}
     _submit(engine, Sell())
-    assert seen and seen[0].money == 2 and seen[0].items == {"stone": 2}
+    assert seen and seen[0].items == {"stone": 2}
+    assert seen[0].avg_index == 1.0
+    assert seen[0].money == 1
 
 
 def test_upgrades_apply_and_respect_cost_and_max_level(content):

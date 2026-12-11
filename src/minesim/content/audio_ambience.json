@@ -1,0 +1,37 @@
+[
+  {
+    "id": "surface_wind",
+    "kind": "wind",
+    "duration": 12.0,
+    "gain": 0.55,
+    "params": { "wind": 0.55, "birds": 0.35 }
+  },
+  {
+    "id": "rain",
+    "kind": "rain",
+    "duration": 10.0,
+    "gain": 0.6,
+    "params": { "rain": 1.0, "wind": 0.25 }
+  },
+  {
+    "id": "galleries",
+    "kind": "galleries",
+    "duration": 10.0,
+    "gain": 0.45,
+    "params": { "air": 0.45, "drips": 0.6 }
+  },
+  {
+    "id": "deep",
+    "kind": "deep",
+    "duration": 12.0,
+    "gain": 0.5,
+    "params": { "hum": 0.5, "crackle": 0.4 }
+  },
+  {
+    "id": "abyss",
+    "kind": "abyss",
+    "duration": 14.0,
+    "gain": 0.55,
+    "params": { "hum": 0.7, "air": 0.5 }
+  }
+]

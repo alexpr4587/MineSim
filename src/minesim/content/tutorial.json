@@ -1,0 +1,44 @@
+[
+  {
+    "id": "open_editor",
+    "text": "Press E to open the code editor. Everything your robot does starts here.",
+    "highlight": "editor_panel",
+    "advance_on": "editor_opened"
+  },
+  {
+    "id": "press_run",
+    "text": "Press Run (or Ctrl+R) to send the script to your miner.",
+    "highlight": "editor_run_button",
+    "advance_on": "script_started"
+  },
+  {
+    "id": "watch_miner",
+    "text": "Watch the little miner move. The world reacts one tick at a time.",
+    "highlight": "world_view",
+    "advance_on": "miner_moved"
+  },
+  {
+    "id": "first_dig",
+    "text": "Mine something! Stand on an ore tile and call mine().",
+    "highlight": "world_view",
+    "advance_on": "achievement:first_dig"
+  },
+  {
+    "id": "sell_it",
+    "text": "Go back to the base and sell your haul to earn your first money.",
+    "highlight": "hud_money_label",
+    "advance_on": "sold"
+  },
+  {
+    "id": "first_upgrade",
+    "text": "Spend that money on your first upgrade (U).",
+    "highlight": "upgrades_panel",
+    "advance_on": "upgrade_bought"
+  },
+  {
+    "id": "open_achievements",
+    "text": "Press L to open your achievements and see what comes next.",
+    "highlight": "achievements_panel",
+    "advance_on": "achievements_opened"
+  }
+]

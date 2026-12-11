@@ -14,12 +14,12 @@ from PySide6.QtCore import QSettings, Qt  # noqa: E402
 from PySide6.QtGui import QKeyEvent  # noqa: E402
 from PySide6.QtWidgets import QApplication, QWidget  # noqa: E402
 
-from digscript.core.events import AchievementUnlocked  # noqa: E402
-from digscript.core.game import Game  # noqa: E402
-from digscript.ui.achievements_panel import AchievementsPanel, layout_tree  # noqa: E402
-from digscript.ui.main_window import MainWindow  # noqa: E402
-from digscript.ui.toasts import ToastManager  # noqa: E402
-from digscript.ui.upgrades_panel import UpgradesPanel  # noqa: E402
+from minesim.core.events import AchievementUnlocked  # noqa: E402
+from minesim.core.game import Game  # noqa: E402
+from minesim.ui.achievements_panel import AchievementsPanel, layout_tree  # noqa: E402
+from minesim.ui.main_window import MainWindow  # noqa: E402
+from minesim.ui.toasts import ToastManager  # noqa: E402
+from minesim.ui.upgrades_panel import UpgradesPanel  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -29,9 +29,9 @@ def qapp():
 
 @pytest.fixture(autouse=True)
 def _clean_settings(qapp):
-    QSettings("DigScript", "DigScript").clear()
+    QSettings("MineSim", "MineSim").clear()
     yield
-    QSettings("DigScript", "DigScript").clear()
+    QSettings("MineSim", "MineSim").clear()
 
 
 # -- layout_tree ---------------------------------------------------------------
@@ -53,6 +53,40 @@ def test_layout_tree_no_overlaps_parents_left():
     assert pos["a"][0] < pos["c"][0]
     assert pos["b"][0] < pos["d"][0]
     assert pos["b"][1] != pos["c"][1]  # siblings never overlap
+
+
+def test_panel_has_eleven_tabs_without_overlaps(qapp):
+    game = Game.new()
+    panel = AchievementsPanel(game=game)
+    panel.refresh()
+    assert panel.tabs.count() == 11
+    labels = [panel.tabs.tabText(index) for index in range(panel.tabs.count())]
+    assert labels == [
+        "Code",
+        "Mining",
+        "Business",
+        "Trading",
+        "Industry",
+        "Fleet",
+        "Explorer",
+        "Data",
+        "Engineering",
+        "Depths",
+        "Collection",
+    ]
+    assert panel.tabs.tabBar().usesScrollButtons()
+    for tab_id, view in panel._views.items():
+        nodes = [node for node in panel._achievements() if str(node.get("tab")) == tab_id]
+        assert nodes
+        positions = layout_tree(nodes)
+        cells = list(positions.values())
+        assert len(cells) == len(set(cells))
+        for node in nodes:
+            parent = node.get("parent")
+            if parent is not None:
+                assert positions[str(parent)][0] < positions[str(node["id"])][0]
+        assert view.scene() is not None
+    panel.close()
 
 
 # -- helpers -------------------------------------------------------------------
